@@ -1,0 +1,19 @@
+<% /* Contents of the admin bell. app.js reloads this every 20 seconds. */ %>
+<summary class="btn-icon w-10 h-10 relative cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="Notifications<%= bell.unread ? `, ${bell.unread} new` : '' %>" title="Notifications">
+  <%- icon('bell') %>
+  <% if (bell.unread) { %><span data-bell-count="<%= bell.unread %>" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-white text-[11px] font-semibold grid place-items-center"><%= bell.unread > 9 ? '9+' : bell.unread %></span><% } %>
+</summary>
+<div data-bell-list data-last="<%= bell.last %>" data-pending-now="<%= pendingCount %>" class="absolute inset-x-4 top-full mt-2 sm:left-auto sm:right-0 sm:w-[380px] card shadow-soft p-2 max-h-[70vh] overflow-y-auto">
+  <p class="card-title px-3 pt-2 pb-2">Notifications</p>
+  <% if (!bell.items.length) { %><p class="text-ink-muted px-3 pb-3">Nothing yet. New customers and payments will show here.</p><% } %>
+  <% bell.items.forEach(n => { const paid = n.kind === 'paid', check = paid && n.status === 'pending'; %>
+    <a href="<%= check ? '/admin/verifications' : `/admin/registrations/${n.chit_id}` %>" data-note="<%= n.id %>" class="flex items-start gap-3 rounded-input p-3 hover:bg-cream">
+      <span class="shrink-0 w-9 h-9 rounded-full grid place-items-center <%= paid ? 'bg-brand-soft text-brand-hover' : 'bg-green-soft text-green' %>"><%- icon(paid ? 'wallet' : 'users', 'w-[18px] h-[18px]') %></span>
+      <span class="min-w-0 flex-1">
+        <span class="block text-[14px]"><b class="font-semibold"><%= n.name %></b> <%= paid ? `paid ${inr(n.amount)}` : `joined the ${inr(n.monthly_amount)} a month plan` %></span>
+        <span class="block text-[12.5px] text-ink-muted"><%= fmtDateTime(n.created_at) %><% if (check) { %> · <b class="font-semibold text-brand-hover">Check payment</b><% } else if (paid) { %> · <%= n.status === 'approved' ? 'Approved' : 'Rejected' %><% } %></span>
+      </span>
+      <% if (n.id > bell.seen) { %><span class="shrink-0 mt-1.5 w-2 h-2 rounded-full bg-brand" title="New"></span><% } %>
+    </a>
+  <% }) %>
+</div>

@@ -1,0 +1,10 @@
+<div class="narrow">
+<div class="card card-pad">
+  <h1 class="card-title mb-3"><%= season ? season.name + ' — ' : '' %>Terms & conditions</h1>
+  <p class="whitespace-pre-line text-ink-soft"><%= (season && season.terms) || 'Terms will be shared by Chakra Crackers.' %></p>
+  <% if (season && season.missed_text) { %>
+    <h2 class="font-semibold mt-5 mb-1">If you miss a month</h2>
+    <p class="whitespace-pre-line text-ink-soft"><%= season.missed_text %></p>
+  <% } %>
+</div>
+</div>

@@ -1,0 +1,201 @@
+<%
+  const latestByChit = new Map();
+  payments.forEach(p => { if (!latestByChit.has(p.chit_id)) latestByChit.set(p.chit_id, p); });
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const sums = live.map(ch => ch.summary);
+  const saved = sums.reduce((a, s) => a + s.paidAmount, 0);
+  const worth = sums.reduce((a, s) => a + s.total, 0);
+  const dues = sums.filter(s => s.next && s.payable > 0).map(s => s.next);
+  const firstDue = dues.map(n => n.due).sort()[0];
+  const nextAmt = dues.filter(n => n.due === firstDue).reduce((a, n) => a + n.amount, 0);
+  const benefits = String(S.benefits || '').split('\n').map(x => x.trim()).filter(Boolean);
+%>
+<section class="relative overflow-hidden rounded-card border border-line bg-gradient-to-br from-brand-soft via-surface to-surface mb-5 lg:mb-6">
+  <% if (S.mark_path) { %><img src="/media/mark" alt="" class="pointer-events-none select-none absolute -right-12 -top-12 w-60 lg:w-80 opacity-[0.09]"><% } %>
+  <div class="relative p-5 lg:p-8">
+    <p class="text-[12px] font-semibold uppercase tracking-[0.14em] text-brand-hover">Vanakkam, <span class="capitalize"><%= customer.name %></span></p>
+    <h1 class="page-title text-[26px] lg:text-[38px] leading-tight mt-1.5">Welcome to <span class="text-brand">Chakra Chit Funds</span></h1>
+    <p class="text-ink-muted mt-1.5 max-w-[540px]">Your Diwali savings in one place. Pay every month and we add one month free.</p>
+    <% if (live.length) { %>
+    <dl class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mt-5">
+      <div class="rounded-input border border-line bg-surface/90 p-3.5">
+        <dt class="text-[12px] text-ink-muted">Your plans</dt>
+        <dd class="money text-[20px] leading-tight mt-0.5"><%= live.length %> <span class="font-sans font-medium text-[13px] text-ink-muted tracking-normal">active</span></dd>
+      </div>
+      <div class="rounded-input border border-line bg-surface/90 p-3.5">
+        <dt class="text-[12px] text-ink-muted">Saved so far</dt>
+        <dd class="money text-[20px] leading-tight mt-0.5"><%= inr(saved) %></dd>
+      </div>
+      <div class="rounded-input border border-line bg-surface/90 p-3.5">
+        <dt class="text-[12px] text-ink-muted">Crackers worth</dt>
+        <dd class="money text-[20px] leading-tight mt-0.5 text-green"><%= inr(worth) %></dd>
+      </div>
+      <div class="rounded-input border border-line bg-surface/90 p-3.5">
+        <dt class="text-[12px] text-ink-muted">Next payment</dt>
+        <% if (firstDue) { %>
+          <dd class="money text-[20px] leading-tight mt-0.5"><%= inr(nextAmt) %> <span class="font-sans font-medium text-[13px] text-ink-muted tracking-normal">by <%= fmtDate(firstDue).slice(0, 6) %></span></dd>
+        <% } else { %>
+          <dd class="money text-[20px] leading-tight mt-0.5 text-green">All paid</dd>
+        <% } %>
+      </div>
+    </dl>
+    <% } %>
+  </div>
+</section>
+
+<% if (!live.length) { %>
+  <div class="narrow card card-pad text-center mb-4">
+    <div class="mx-auto mb-3 w-11 h-11 rounded-full bg-brand-soft grid place-items-center text-brand-hover"><%- icon('gift') %></div>
+    <h2 class="card-title mb-1">No active plan yet</h2>
+    <p class="text-ink-muted mb-5">Choose a monthly amount and start saving for Diwali.</p>
+    <a href="/plans" class="btn-primary">View chit plans</a>
+  </div>
+<% } %>
+
+<div class="<%= live.length ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-5 lg:items-start' : '' %>">
+<div>
+<% live.forEach(ch => { const s = ch.summary; const last = latestByChit.get(ch.id); %>
+  <% if (last && last.status === 'rejected') { %>
+    <div class="alert-danger mb-3"><%- icon('alert', 'w-[18px] h-[18px] shrink-0 mt-px') %>
+      <span>Your payment of <%= inr(last.amount) %> for <%= ch.reg_no %> was not accepted<%= last.reject_reason ? ': ' + last.reject_reason : '' %>. Please pay again or chat with us.</span>
+    </div>
+  <% } else if (s.verifying) { %>
+    <div class="alert-amber mb-3"><%- icon('clock', 'w-[18px] h-[18px] shrink-0 mt-px') %>
+      <span><b><%= plural(s.verifying, 'month') %></b> awaiting verification. We'll confirm shortly.</span>
+    </div>
+  <% } %>
+  <% if (s.overdue) { %>
+    <div class="alert-danger mb-3"><%- icon('alert', 'w-[18px] h-[18px] shrink-0 mt-px') %>
+      <span><b><%= plural(s.overdue, 'month') %> overdue</b> (<%= inr(s.overdueAmount) %>). Please pay soon to keep your bonus.</span>
+    </div>
+  <% } %>
+
+  <div class="rounded-card bg-ink text-white p-5 lg:p-7 mb-3">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-brand"><%= ch.season.name %> plan</p>
+        <p class="money text-[24px] lg:text-[28px] leading-tight mt-0.5"><%= inr(ch.monthly_amount) %><span class="font-sans font-medium text-[14px] text-white/60 tracking-normal"> / month</span></p>
+      </div>
+      <div class="text-right shrink-0">
+        <%- ch.status === 'delivered' ? '<span class="pill bg-white text-ink">Delivered</span>' : s.complete ? '<span class="pill bg-green text-white">Fully paid</span>' : '<span class="pill bg-white/15 text-white">Active</span>' %>
+        <p class="text-[12px] text-white/60 mt-1.5 font-mono tracking-wide"><%= ch.reg_no %></p>
+      </div>
+    </div>
+    <div class="border-t border-white/10 mt-4"></div>
+    <div class="lg:flex lg:items-center lg:gap-8 mt-4">
+      <div class="shrink-0 lg:w-[250px]" <%- s.paid ? `data-sparks="${ch.reg_no}:${s.paid}"` : '' %>>
+        <%- include('../partials/wheel', { rows: s.rows, amount: ch.monthly_amount, bonus: s.bonus, won: s.complete, big: `${s.paid}/${s.months}`, small: 'months paid', size: 'w-[210px] lg:w-[250px]', legend: true }) %>
+      </div>
+      <div class="flex-1 min-w-0 mt-4 lg:mt-0">
+        <% if (s.next && s.payable > 0) { const d = s.daysToNext; %>
+          <div class="rounded-input bg-white text-ink p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-[12px] <%= s.next.status === 'overdue' ? 'text-danger font-semibold' : d <= 3 ? 'text-amber font-semibold' : 'text-ink-muted' %>"><%= s.next.status === 'overdue' ? 'Overdue since ' + fmtDate(s.next.due).slice(0, 6) : d === 0 ? 'Due today' : d === 1 ? 'Due tomorrow' : d > 1 && d <= 3 ? `Due in ${d} days` : 'Next due ' + fmtDate(s.next.due).slice(0, 6) %></p>
+              <p class="money text-[22px] leading-tight mt-0.5"><%= inr(s.next.amount) %></p>
+              <p class="text-[12px] text-ink-muted"><%= longLabel(s.next.month) %></p>
+            </div>
+            <a href="/pay?chit=<%= ch.id %>" class="btn-primary shrink-0 px-5 py-3">Pay now</a>
+          </div>
+        <% } %>
+        <dl class="grid grid-cols-3 gap-2 mt-4 text-[11.5px] text-white/70">
+          <div><dt>Paid</dt><dd class="money text-white text-[16px]"><%= inr(s.paidAmount) %></dd></div>
+          <div><dt>Left to pay</dt><dd class="money text-white text-[16px]"><%= inr(s.pendingAmount) %></dd></div>
+          <div><dt>You get</dt><dd class="money text-white text-[16px]"><%= inr(s.total) %></dd></div>
+        </dl>
+        <p class="text-[12px] text-white/70 mt-2"><%= s.complete ? 'Includes' : 'Pay every month and get' %> <%= inr(s.bonus) %> free from Chakra.</p>
+      </div>
+    </div>
+    <div class="border-t border-white/10 mt-5 pt-3.5 flex flex-wrap gap-x-5 gap-y-2 text-[13px] font-semibold">
+      <a href="/schedule?chit=<%= ch.id %>" class="inline-flex items-center gap-1.5 text-white/80 hover:text-white"><%- icon('calendar', 'w-4 h-4') %>Payment schedule</a>
+      <a href="/slip/<%= ch.reg_no %>" class="inline-flex items-center gap-1.5 text-white/80 hover:text-white"><%- icon('file', 'w-4 h-4') %>Billing slip</a>
+    </div>
+  </div>
+
+  <% if (s.complete || ch.status === 'delivered') {
+       const steps = [['paid', 'Fully paid', 'check'], ['packed', 'Packed', 'gift'], ['shipped', 'Shipped', 'truck'], ['delivered', 'Delivered', 'home']];
+       const stage = ch.status === 'delivered' ? 'delivered' : ch.delivery_stage || 'paid';
+       const at = steps.findIndex(x => x[0] === stage); %>
+    <div class="card card-pad mb-3">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <h2 class="card-title">Delivery</h2>
+        <span class="text-[12px] font-semibold text-green">Free shipping</span>
+      </div>
+      <ol class="grid grid-cols-4" aria-label="Delivery progress">
+        <% steps.forEach(([k, label, ic], i) => { %>
+          <li class="relative text-center min-w-0" <%- i === at ? 'aria-current="step"' : '' %>>
+            <% if (i) { %><span class="absolute top-[18px] right-1/2 w-full h-0.5 <%= i <= at ? 'bg-brand' : 'bg-line' %>"></span><% } %>
+            <span class="relative mx-auto w-9 h-9 rounded-full grid place-items-center <%= i <= at ? 'bg-brand text-white' : 'bg-cream text-ink-faint' %>"><%- icon(ic) %></span>
+            <p class="mt-1.5 text-[11.5px] leading-tight <%= i === at ? 'font-semibold text-ink' : 'text-ink-muted' %>"><%= label %></p>
+          </li>
+        <% }) %>
+      </ol>
+      <p class="text-[13px] text-ink-soft mt-4">
+        <% if (stage === 'delivered') { %>Delivered<%= ch.delivery_at ? ' on ' + fmtDate(ch.delivery_at) : '' %>. Happy Diwali!
+        <% } else if (stage === 'shipped') { %>Your crackers are on the way.
+        <% } else if (stage === 'packed') { %>Your crackers are packed and will be sent soon.
+        <% } else { %>All months are paid. We will pack your crackers before Diwali.<% } %>
+        <% if (ch.delivery_note) { %><span class="block text-ink-muted mt-0.5"><%= ch.delivery_note %></span><% } %>
+      </p>
+      <% if (!customer.address && stage !== 'delivered') { %>
+        <a href="/profile?edit=1" class="alert-amber mt-3 font-medium"><%- icon('alert', 'w-[18px] h-[18px] shrink-0 mt-px') %><span>Add your delivery address so we can send your crackers.</span></a>
+      <% } %>
+    </div>
+  <% } %>
+<% }) %>
+</div>
+
+<div>
+<% if (payments.length) { %>
+  <div class="card card-pad mb-3">
+    <div class="flex items-center justify-between mb-2">
+      <h2 class="card-title">Recent payments</h2>
+      <a href="/schedule" class="text-[13px] font-semibold text-brand-hover">All months</a>
+    </div>
+    <ul class="divide-y divide-line">
+      <% payments.forEach(p => { %>
+        <li class="py-2.5 flex items-center justify-between gap-3">
+          <div>
+            <p class="font-semibold"><%= inr(p.amount) %> <span class="font-normal text-ink-muted">· <%= plural(p.months_count, 'month') %></span></p>
+            <p class="text-[12px] text-ink-muted"><%= fmtDate(p.created_at) %><%= live.length > 1 ? ' · ' + p.reg_no : '' %></p>
+          </div>
+          <div class="shrink-0"><%- pill(p.status === 'pending' ? 'verifying' : p.status) %></div>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+<% } %>
+
+<% if (live.length && ctx.season && ctx.open) { %>
+  <a href="/plans" class="card card-pad mb-3 flex items-center gap-3.5 hover:border-brand transition-colors">
+    <span class="w-11 h-11 rounded-full bg-brand text-white grid place-items-center shrink-0"><%- icon('plus', 'w-5 h-5') %></span>
+    <span class="flex-1 min-w-0">
+      <span class="block font-semibold">Join another plan</span>
+      <span class="block text-[13px] text-ink-muted">Save more for a bigger Diwali.</span>
+    </span>
+    <span class="text-ink-faint"><%- icon('right', 'w-5 h-5') %></span>
+  </a>
+<% } %>
+
+<% if (live.length && benefits.length) { %>
+  <div class="card card-pad mb-3">
+    <div class="flex items-center gap-2.5 mb-3">
+      <span class="w-8 h-8 rounded-full bg-brand-soft text-brand-hover grid place-items-center"><%- icon('gift', 'w-4 h-4') %></span>
+      <h2 class="card-title">Your benefits</h2>
+    </div>
+    <ul class="space-y-2 text-[14px]">
+      <% benefits.forEach(b => { %>
+        <li class="flex gap-2"><span class="text-green shrink-0"><%- icon('check') %></span><%= b %></li>
+      <% }) %>
+    </ul>
+  </div>
+<% } %>
+
+<% if (waBusiness()) { %>
+  <div class="rounded-card bg-ink text-white p-4 sm:p-5 mb-3">
+    <p class="font-display font-semibold text-[16px]">Need help?</p>
+    <p class="text-[13px] text-white/70 mt-0.5">Questions about your plan or payment? We reply on WhatsApp.</p>
+    <a href="<%= waBusiness('Hi, I need help with my Chakra Diwali Fund.') %>" class="btn mt-3 bg-white text-ink hover:bg-cream"><%- icon('whatsapp', 'w-4 h-4') %>Chat with us</a>
+  </div>
+<% } %>
+</div>
+</div>

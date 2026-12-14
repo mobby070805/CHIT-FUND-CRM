@@ -1,0 +1,21 @@
+<% const err = (k) => e[k] ? `<p class="field-error">${e[k]}</p>` : ''; %>
+<a href="/admin/seasons" class="text-[13px] text-ink-muted inline-flex items-center gap-1 hover:text-ink"><%- icon('left', 'w-4 h-4') %>Seasons</a>
+<h1 class="page-title mb-5"><%= title %></h1>
+<form method="post" action="/admin/seasons/<%= season ? season.id : 'new' %>" class="max-w-3xl space-y-4" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="card card-pad grid gap-4 md:grid-cols-2">
+    <div><label class="label" for="name">Name</label><input class="input" id="name" name="name" value="<%= v.name %>" placeholder="Diwali 2027"><%- err('name') %></div>
+    <div><label class="label" for="year">Diwali year</label><input class="input" id="year" name="year" value="<%= v.year %>" inputmode="numeric"><p class="hint">Used in registration numbers, e.g. CHIT<%= v.year || 2027 %>D0001.</p><%- err('year') %></div>
+    <div><label class="label" for="end_month">Last installment month</label><input class="input" id="end_month" name="end_month" type="month" value="<%= v.end_month %>" data-calendar><p class="hint">Customers pay from the month they join up to this month.</p><%- err('end_month') %></div>
+    <div><label class="label" for="due_day">Due day of each month</label><input class="input" id="due_day" name="due_day" value="<%= v.due_day %>" inputmode="numeric"><%- err('due_day') %></div>
+    <div><label class="label" for="grace_days">Grace days before overdue</label><input class="input" id="grace_days" name="grace_days" value="<%= v.grace_days %>" inputmode="numeric"><%- err('grace_days') %></div>
+    <div><label class="label" for="join_until">Last date to join</label><input class="input cursor-pointer" id="join_until" name="join_until" type="date" value="<%= v.join_until || '' %>" data-calendar><p class="hint">Joining closes by itself after this date.</p><%- err('join_until') %></div>
+    <div class="md:col-span-2"><label class="label" for="amounts">Monthly amounts (₹, comma separated)</label><input class="input" id="amounts" name="amounts" value="<%= v.amounts %>" placeholder="300, 500, 1000" data-amounts="amount-preview"><div id="amount-preview" class="flex flex-wrap gap-1.5 mt-2" aria-live="polite"></div><%- err('amounts') %></div>
+    <label class="md:col-span-2 flex items-center gap-3 rounded-input bg-cream p-3.5 cursor-pointer"><input type="checkbox" name="joining_open" value="1" class="switch" <%= v.joining_open ? 'checked' : '' %>><span><b class="font-semibold">Open for joining</b><span class="block text-[12.5px] text-ink-muted">Customers can join this season. Joining closes on every other season.</span></span></label>
+  </div>
+  <div class="card card-pad space-y-4">
+    <div><label class="label" for="missed_text">"What if I miss a month?" answer</label><textarea class="input" id="missed_text" name="missed_text" rows="3"><%= v.missed_text || '' %></textarea></div>
+    <div><label class="label" for="terms">Terms & conditions</label><textarea class="input" id="terms" name="terms" rows="8"><%= v.terms || '' %></textarea></div>
+  </div>
+  <button class="btn-primary">Save season</button>
+</form>

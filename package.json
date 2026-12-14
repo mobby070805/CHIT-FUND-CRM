@@ -1,0 +1,30 @@
+{
+  "name": "chakra-diwali-fund",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chakra Crackers Diwali Fund: customer app and admin panel",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --env-file-if-exists=.env --watch src/server.js",
+    "build:css": "tailwindcss -c tailwind.config.js -i src/styles.css -o public/app.css --minify",
+    "watch:css": "tailwindcss -c tailwind.config.js -i src/styles.css -o public/app.css --watch",
+    "seed": "node --env-file-if-exists=.env src/seed.js",
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "compression": "^1.8.0",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "multer": "^2.0.2",
+    "nodemailer": "^7.0.5"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

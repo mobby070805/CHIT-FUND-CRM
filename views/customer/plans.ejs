@@ -1,0 +1,58 @@
+<% if (!season || !open) { %>
+  <div class="narrow card card-pad text-center mt-6">
+    <div class="mx-auto mb-3 w-11 h-11 rounded-full bg-cream grid place-items-center text-ink-muted"><%- icon('calendar') %></div>
+    <h1 class="card-title mb-1">Joining is closed right now</h1>
+    <p class="text-ink-muted mb-5">The next Diwali Fund opens soon. Message us on WhatsApp to be told first.</p>
+    <% if (waBusiness()) { %><a class="btn-ghost" href="<%= waBusiness('Hi, please tell me when the next Diwali Fund opens.') %>">Chat on WhatsApp</a><% } %>
+  </div>
+<% } else {
+  const pick = amounts.includes(500) ? 500 : amounts[0];
+  const rows = Array.from({ length: months }, (_, i) => ({ month: addMonths(startMonth, i), status: 'plan' }));
+%>
+<div data-plans="<%= months %>" class="lg:grid lg:grid-cols-2 lg:gap-x-12 lg:items-start">
+  <div>
+    <p class="text-ink-muted text-[13px]"><%= season.name %> is open for joining<% if (season.join_until) { %> until <b class="text-ink"><%= fmtDate(season.join_until) %></b><% } %></p>
+    <h1 class="page-title lg:text-[36px] leading-tight mt-0.5">How much can you save each month?</h1>
+    <% if (options.length > 1) { %>
+      <p class="label mt-4">Choose your plan</p>
+      <div class="grid grid-cols-2 gap-2">
+        <% options.forEach(o => { %>
+          <a href="/plans?len=<%= o.months %>" class="choice py-2.5 px-3 text-left block" <%- o.months === months ? 'aria-current="true"' : '' %>>
+            <span class="block font-display font-bold text-[16px]"><%= o.months %>-month plan</span>
+            <span class="block text-[12.5px] opacity-80"><%= o.later ? 'Starts' : 'Starts now,' %> <%= shortLabel(o.startMonth) %> – <%= shortLabel(endMonth) %></span>
+          </a>
+        <% }) %>
+      </div>
+    <% } %>
+    <p class="text-ink-muted mt-3">
+      Pay for <b class="text-ink"><%= months %> month<%= months > 1 ? 's' : '' %></b>
+      (<%= shortLabel(startMonth) %> – <%= shortLabel(endMonth) %>), by the <%= ordinal(season.due_day) %>. Chakra adds one more month free.
+    </p>
+    <div class="grid grid-cols-4 gap-2 mt-4">
+      <% amounts.forEach(a => { %>
+        <a href="/plans/<%= a %>?len=<%= months %>" data-amount="<%= a %>" class="choice py-3 text-[15px] font-display" <%- a === pick ? 'aria-current="true"' : '' %>><%= inr(a) %></a>
+      <% }) %>
+    </div>
+  </div>
+
+  <div class="rounded-card bg-ink text-white p-5 lg:p-8 mt-4 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-3">
+    <%- include('../partials/wheel', { rows, amount: pick, bonus: pick, won: true, big: months + ' + 1', small: 'months', size: 'w-[190px] lg:w-[270px]', legend: true }) %>
+    <div class="mt-4 lg:mt-6 space-y-1.5 text-[14px]">
+      <div class="flex justify-between"><span class="text-white/70">You pay</span><span class="font-semibold" data-v="pay"><%= inr(pick * months) %></span></div>
+      <div class="flex justify-between"><span class="text-white/70">Chakra adds</span><span class="font-semibold">+ <span data-v="bonus"><%= inr(pick) %></span></span></div>
+      <div class="flex justify-between items-baseline border-t border-white/15 pt-2.5 !mt-2.5"><span>You get crackers worth</span><span class="money text-[26px] leading-none" data-v="total"><%= inr(pick * months + pick) %></span></div>
+    </div>
+  </div>
+
+  <ul class="mt-4 space-y-1.5">
+    <% String(S.benefits || '').split('\n').map(x => x.trim()).filter(Boolean).forEach(b => { %>
+      <li class="flex gap-2"><span class="text-green"><%- icon('check') %></span><%= b %></li>
+    <% }) %>
+  </ul>
+
+  <div class="cta-bar lg:!mt-6">
+    <a href="/plans/<%= pick %>?len=<%= months %>" data-plan-cta class="btn-primary btn-block py-3"><span>Continue with <span data-v="amount"><%= inr(pick) %></span> a month</span></a>
+    <% if (!customer) { %><p class="text-center text-[13px] text-ink-muted mt-2">Already a member? <a class="font-semibold text-brand-hover underline" href="/login">Log in</a></p><% } %>
+  </div>
+</div>
+<% } %>

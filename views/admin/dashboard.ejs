@@ -1,0 +1,59 @@
+<div class="max-w-[1240px]">
+  <p class="eyebrow">Overview · <%= longLabel(month) %></p>
+  <h1 class="page-title mb-5">Good to see you, <span class="text-green capitalize"><%= admin.name.split(' ')[0] %></span></h1>
+
+  <div class="grid lg:grid-cols-2 gap-3 mb-3">
+    <a href="/admin/verifications" class="group rounded-card p-5 flex items-center gap-4 transition <%= stats.pending ? 'bg-ink text-white hover:bg-ink-soft' : 'card hover:border-ink/30' %>">
+      <span class="w-12 h-12 shrink-0 rounded-full grid place-items-center <%= stats.pending ? 'bg-brand text-white' : 'bg-green-soft text-green' %>"><%- icon(stats.pending ? 'shield' : 'check', 'w-6 h-6') %></span>
+      <div class="flex-1"><p class="money text-[22px] leading-tight"><%= stats.pending ? `${stats.pending} payment${stats.pending > 1 ? 's' : ''} to check` : 'All payments checked' %></p>
+      <p class="text-[13px] <%= stats.pending ? 'text-white/70' : 'text-ink-muted' %>"><%= stats.pending ? 'Customers are waiting for your approval' : 'New screenshots will show here' %></p></div>
+      <span class="transition group-hover:translate-x-1"><%- icon('right') %></span>
+    </a>
+    <a href="/admin/overdue" class="group card p-5 flex items-center gap-4 transition hover:border-ink/30">
+      <span class="w-12 h-12 shrink-0 rounded-full grid place-items-center <%= stats.overdue ? 'bg-danger-soft text-danger' : 'bg-green-soft text-green' %>"><%- icon(stats.overdue ? 'bell' : 'check', 'w-6 h-6') %></span>
+      <div class="flex-1"><p class="money text-[22px] leading-tight"><%= stats.overdue ? `${stats.overdue} chit${stats.overdue > 1 ? 's' : ''} overdue` : 'Nothing overdue' %></p>
+      <p class="text-[13px] text-ink-muted"><%= stats.overdue ? 'Send a WhatsApp reminder' : 'Everyone is up to date' %></p></div>
+      <span class="transition group-hover:translate-x-1"><%- icon('right') %></span>
+    </a>
+  </div>
+  <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
+    <a href="/admin/collections" class="card card-pad transition hover:border-ink/30">
+      <p class="text-[13px] text-ink-muted">Collected this month</p><p class="money text-[24px]"><%= inr(stats.collected) %></p>
+    </a>
+    <a href="/admin/registrations?status=active" class="card card-pad transition hover:border-ink/30">
+      <p class="text-[13px] text-ink-muted">Active chits</p><p class="money text-[24px]"><%= stats.active %></p>
+    </a>
+    <a href="/admin/registrations" class="card card-pad transition hover:border-ink/30 col-span-2 lg:col-span-1">
+      <p class="text-[13px] text-ink-muted">Joined this month</p><p class="money text-[24px]"><%= stats.joinedThisMonth %></p>
+    </a>
+  </div>
+
+  <div class="card">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-line">
+      <h2 class="card-title">Latest payments</h2>
+      <% if (stats.pending) { %><a href="/admin/verifications" class="btn-primary btn-sm">Verify <%= stats.pending %> payment<%= stats.pending > 1 ? 's' : '' %></a><% } %>
+    </div>
+    <% if (!recent.length) { %>
+      <p class="p-6 text-center text-ink-muted">No payments yet. They appear here when customers upload a screenshot.</p>
+    <% } else { %>
+      <div class="overflow-x-auto">
+      <table class="tbl tbl-stack">
+        <thead><tr><th>When</th><th>Name</th><th>Registration</th><th>Months</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead>
+        <tbody>
+          <% recent.forEach(p => { %>
+            <tr>
+              <td data-label="When"><%= fmtDateTime(p.created_at) %></td>
+              <td data-label="Name"><%= p.name %></td>
+              <td data-label="Registration"><a class="text-brand-hover font-medium" <%- p.deleted_at ? '' : `href="/admin/registrations/${p.chit_id}"` %>><%= p.reg_no %></a><%= p.deleted_at ? ' (deleted)' : '' %></td>
+              <td data-label="Months"><%= p.months_count %></td>
+              <td data-label="Amount" class="font-semibold"><%= inr(p.amount) %></td>
+              <td data-label="Method"><%= p.method.toUpperCase() %></td>
+              <td data-label="Status"><%- pill(p.status) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+      </div>
+    <% } %>
+  </div>
+</div>

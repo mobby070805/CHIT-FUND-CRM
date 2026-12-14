@@ -1,0 +1,22 @@
+<div class="flex items-end justify-between gap-3 mb-4">
+  <div>
+    <h1 class="page-title">Seasons & plans</h1>
+    <p class="text-ink-muted">One season per Diwali. Only the season marked open shows on the public plans page.</p>
+  </div>
+  <a href="/admin/seasons/new" class="btn-primary"><%- icon('plus', 'w-4 h-4') %>New season</a>
+</div>
+<div class="grid gap-4 md:grid-cols-2 max-w-[1240px]">
+  <% if (!seasons.length) { %><div class="card card-pad text-ink-muted">No seasons yet. Create one to open joining.</div><% } %>
+  <% seasons.forEach(s => { %>
+    <a href="/admin/seasons/<%= s.id %>" class="rounded-card p-5 transition <%= s.open ? 'bg-ink text-white hover:bg-ink-soft' : 'card hover:border-ink/30' %>">
+      <div class="flex items-center justify-between">
+        <h2 class="card-title"><%= s.name %></h2>
+        <%- s.open ? '<span class="pill pill-green">Open for joining</span>' : '<span class="pill pill-muted">Closed</span>' %>
+      </div>
+      <p class="mt-1 <%= s.open ? 'text-white/70' : 'text-ink-muted' %>">Last installment <%= longLabel(s.end_month) %> · due on the <%= ordinal(s.due_day) %><%= s.grace_days ? ` (+${s.grace_days} days grace)` : '' %></p>
+      <% if (s.join_until) { %><p class="<%= s.open ? 'text-white/70' : 'text-ink-muted' %>">Last date to join <%= fmtDate(s.join_until) %></p><% } %>
+      <div class="flex flex-wrap gap-1.5 mt-3"><% s.amounts.forEach(a => { %><span class="pill pill-brand"><%= inr(a) %></span><% }) %></div>
+      <p class="text-[13px] mt-3 <%= s.open ? 'text-white/70' : 'text-ink-muted' %>"><%= s.chits %> registration<%= s.chits === 1 ? '' : 's' %></p>
+    </a>
+  <% }) %>
+</div>

@@ -1,0 +1,86 @@
+<%
+  const live = season && open;
+  const pick = live ? (amounts.includes(500) ? 500 : amounts[0]) : 0;
+  const rows = live ? Array.from({ length: months }, (_, i) => ({ month: addMonths(startMonth, i), status: 'plan' })) : [];
+  const low = live ? Math.min(...amounts) : 0;
+  const high = live ? Math.max(...amounts) : 0;
+  const benefits = String(S.benefits || '').split('\n').map(x => x.trim()).filter(Boolean);
+%>
+<section class="lg:grid lg:grid-cols-2 lg:gap-x-12 lg:items-center">
+  <div>
+    <% if (live) { %>
+      <p class="inline-flex items-center gap-1.5 rounded-full bg-brand-soft text-brand-hover text-[13px] font-semibold px-3 py-1">
+        <%- icon('calendar', 'w-4 h-4') %><%= season.name %> is open<% if (season.join_until) { %> · join by <%= fmtDate(season.join_until) %><% } %>
+      </p>
+    <% } %>
+    <h1 class="page-title text-[32px] lg:text-[48px] leading-[1.05] mt-3"><span class="block">Chakra Cracker</span><span class="block text-brand">Chit Funds</span></h1>
+    <p class="font-display font-semibold text-[19px] lg:text-[24px] tracking-display text-brand-hover mt-2">Save a little every month. Celebrate big this Diwali.</p>
+    <p class="text-ink-muted text-[16px] mt-3">
+      Join the <%= S.business_name %> Diwali Fund. Pay a small amount each month and get crackers worth one month extra, free.
+    </p>
+    <div class="mt-5 flex flex-col sm:flex-row gap-2.5">
+      <% if (live) { %>
+        <a href="/plans" class="btn-primary py-3 px-6">Join the Diwali Fund</a>
+      <% } else if (waBusiness()) { %>
+        <a href="<%= waBusiness('Hi, please tell me when the next Diwali Fund opens.') %>" class="btn-primary py-3 px-6"><%- icon('whatsapp') %>Tell me when it opens</a>
+      <% } %>
+      <a href="/login" class="group btn py-1.5 pl-2 pr-5 bg-surface border-2 border-brand/30 hover:border-brand hover:bg-brand-soft">
+        <span class="w-7 h-7 rounded-full bg-brand-soft text-brand-hover grid place-items-center transition group-hover:bg-brand group-hover:text-white"><%- icon('user', 'w-4 h-4') %></span>
+        <span class="text-ink-muted font-medium">Already a member?</span>
+        <span class="text-brand-hover">Log in</span>
+        <span class="text-brand-hover transition group-hover:translate-x-0.5"><%- icon('right', 'w-4 h-4') %></span>
+      </a>
+    </div>
+    <% if (!live) { %><p class="text-ink-muted text-[14px] mt-3">Joining is closed right now. The next Diwali Fund opens soon.</p><% } %>
+  </div>
+
+  <% if (live) { %>
+  <div class="rounded-card bg-ink text-white p-5 lg:p-8 mt-6 lg:mt-0">
+    <p class="text-white/70 text-[13px] text-center mb-3">Example: save <%= inr(pick) %> a month</p>
+    <%- include('../partials/wheel', { rows, amount: pick, bonus: pick, won: true, big: months + ' + 1', small: 'months', size: 'w-[170px] lg:w-[230px]', legend: true }) %>
+    <div class="mt-4 space-y-1.5 text-[14px]">
+      <div class="flex justify-between"><span class="text-white/70">You pay</span><span class="font-semibold"><%= inr(pick * months) %></span></div>
+      <div class="flex justify-between"><span class="text-white/70"><%= S.business_name %> adds</span><span class="font-semibold">+ <%= inr(pick) %></span></div>
+      <div class="flex justify-between items-baseline border-t border-white/15 pt-2.5 !mt-2.5"><span>You get crackers worth</span><span class="money text-[24px] leading-none"><%= inr(pick * months + pick) %></span></div>
+    </div>
+  </div>
+  <% } %>
+</section>
+
+<% if (live) { %>
+<section class="mt-10">
+  <h2 class="card-title text-[20px]">How it works</h2>
+  <ol class="grid gap-3 sm:grid-cols-3 mt-3">
+    <li class="card card-pad">
+      <div class="flex items-center gap-2.5"><span class="w-8 h-8 rounded-full bg-brand text-white grid place-items-center font-display font-bold">1</span><span class="font-semibold">Pick your amount</span></div>
+      <p class="text-ink-muted text-[14px] mt-2">Choose from <%= inr(low) %> to <%= inr(high) %> a month.</p>
+    </li>
+    <li class="card card-pad">
+      <div class="flex items-center gap-2.5"><span class="w-8 h-8 rounded-full bg-brand text-white grid place-items-center font-display font-bold">2</span><span class="font-semibold">Pay by UPI each month</span></div>
+      <p class="text-ink-muted text-[14px] mt-2">Pay by the <%= ordinal(season.due_day) %>, for <%= months %> month<%= months > 1 ? 's' : '' %> (<%= shortLabel(startMonth) %> – <%= shortLabel(endMonth) %>).</p>
+    </li>
+    <li class="card card-pad">
+      <div class="flex items-center gap-2.5"><span class="w-8 h-8 rounded-full bg-brand text-white grid place-items-center font-display font-bold">3</span><span class="font-semibold">Get one month free</span></div>
+      <p class="text-ink-muted text-[14px] mt-2">We add one more month, so you get crackers worth more than you paid.</p>
+    </li>
+  </ol>
+</section>
+<% } %>
+
+<% if (benefits.length) { %>
+<section class="mt-8 card card-pad">
+  <h2 class="card-title">What you get</h2>
+  <ul class="mt-3 grid gap-2 sm:grid-cols-3">
+    <% benefits.forEach(b => { %>
+      <li class="flex gap-2"><span class="text-green"><%- icon('check') %></span><%= b %></li>
+    <% }) %>
+  </ul>
+</section>
+<% } %>
+
+<% if (live) { %>
+<div class="mt-8 text-center">
+  <a href="/plans" class="btn-primary py-3 px-8">See the plans</a>
+  <p class="text-[13px] text-ink-muted mt-3"><a class="underline" href="/terms">Terms &amp; conditions</a></p>
+</div>
+<% } %>

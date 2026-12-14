@@ -1,0 +1,8 @@
+<% if (sent) { %>
+  <div class="alert-green mb-4 items-center">
+    <%- icon('check', 'w-[18px] h-[18px] shrink-0') %>
+    <span class="flex-1"><b><%= inr(sent.p.amount) %></b> approved for <%= sent.cu.name %> (<%= sent.chit.reg_no %>) · <%= sent.chit.summary.paid %>/<%= sent.chit.months %> paid.</span>
+    <a href="<%= sent.wa %>" target="_blank" rel="noopener" class="btn-ghost btn-sm"><%- icon('whatsapp', 'w-4 h-4') %>Send receipt on WhatsApp</a>
+    <a href="/receipts/<%= sent.p.id %>" target="_blank" class="btn-ghost btn-sm"><%- icon('file', 'w-4 h-4') %>Receipt</a>
+  </div>
+<% } %>

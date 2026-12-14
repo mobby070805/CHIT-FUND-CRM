@@ -1,0 +1,26 @@
+<div class="narrow">
+  <div class="rounded-card bg-ink text-white text-center px-5 py-8 mt-2">
+    <div class="mx-auto w-16 h-16 rounded-full bg-brand grid place-items-center mb-4" data-sparks="pay-<%= p.id %>:1"><%- icon('check', 'w-8 h-8') %></div>
+    <h1 class="page-title">Payment submitted</h1>
+    <p class="money text-[34px] leading-tight mt-2"><%= inr(p.amount) %></p>
+    <p class="text-white/70 mt-1"><%= p.months_count %> month<%= p.months_count > 1 ? 's' : '' %> · <%= p.reg_no %></p>
+  </div>
+  <div class="card card-pad mt-3">
+    <h2 class="card-title mb-4">What happens next</h2>
+    <ol>
+      <% [['Screenshot received', fmtDateTime(p.created_at) + (p.utr ? ' · UTR ' + p.utr : ''), 'check', 'bg-brand text-white'],
+          ['We check your payment', 'Usually the same day', 'clock', 'bg-amber-soft text-amber'],
+          ['Your month is marked paid', 'The receipt appears in Profile', 'file', 'bg-cream text-ink-muted']].forEach(([t, d, ic, cls], i) => { %>
+        <li class="relative flex gap-3 <%= i < 2 ? 'pb-5' : '' %>">
+          <% if (i < 2) { %><span class="absolute left-[15px] top-8 bottom-0 w-0.5 bg-line"></span><% } %>
+          <span class="w-8 h-8 shrink-0 rounded-full grid place-items-center <%= cls %>"><%- icon(ic, 'w-4 h-4') %></span>
+          <div><p class="font-semibold"><%= t %></p><p class="text-[12.5px] text-ink-muted"><%= d %></p></div>
+        </li>
+      <% }) %>
+    </ol>
+  </div>
+  <div class="mt-5 grid grid-cols-2 gap-2">
+    <a href="/schedule" class="btn-ghost btn-block py-3">View schedule</a>
+    <a href="/" class="btn-primary btn-block py-3">Back to home</a>
+  </div>
+</div>

@@ -1,0 +1,94 @@
+<%
+  const ranges = [['today', 'Today'], ['month', 'This month'], ['last', 'Last month']];
+  const methods = [['', 'All'], ['upi', 'UPI'], ['cash', 'Cash'], ['other', 'Other']];
+  const top = Math.max(1, ...daily.map(d => d.total));
+  const label = from === to ? fmtDate(from) : `${fmtDate(from)} – ${fmtDate(to)}`;
+%>
+<div class="max-w-[1240px]">
+  <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+    <div>
+      <h1 class="page-title">Collections</h1>
+      <p class="text-ink-muted">Approved payments by the day they were approved. Imported old payments are left out.</p>
+    </div>
+    <a href="/admin/collections?<%= qs %>&format=csv" class="btn-ghost btn-sm"><%- icon('download', 'w-4 h-4') %>Export CSV</a>
+  </div>
+
+  <form class="card card-pad mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[auto_1fr_1fr_1fr_auto] items-end" action="/admin/collections">
+    <div class="sm:col-span-2 lg:col-span-1">
+      <p class="label">Quick range</p>
+      <div class="seg bg-ink/5 [&>a]:px-3 [&>a]:whitespace-nowrap">
+        <% ranges.forEach(([k, l]) => { %><a href="/admin/collections?range=<%= k %><%= method ? '&method=' + method : '' %>" class="<%= preset === k ? 'on' : '' %>"><%= l %></a><% }) %>
+      </div>
+    </div>
+    <div><label class="label" for="from">From</label><input class="input" type="date" id="from" name="from" value="<%= from %>"></div>
+    <div><label class="label" for="to">To</label><input class="input" type="date" id="to" name="to" value="<%= to %>"></div>
+    <div>
+      <label class="label" for="method">Method</label>
+      <select class="input" id="method" name="method"><% methods.forEach(([k, l]) => { %><option value="<%= k %>" <%= method === k ? 'selected' : '' %>><%= l %></option><% }) %></select>
+    </div>
+    <button class="btn-primary"><%- icon('search', 'w-4 h-4') %>Apply</button>
+  </form>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+    <div class="rounded-card p-5 col-span-2 lg:col-span-1 bg-ink text-white">
+      <p class="text-[13px] text-white/70"><%= label %></p>
+      <p class="money text-[28px]"><%= inr(totals.amount) %></p>
+      <p class="text-[12px] text-white/70"><%= totals.count %> payment<%= totals.count === 1 ? '' : 's' %></p>
+    </div>
+    <div class="card card-pad"><p class="text-[13px] text-ink-muted">UPI</p><p class="money text-[22px]"><%= inr(totals.upi) %></p></div>
+    <div class="card card-pad"><p class="text-[13px] text-ink-muted">Cash</p><p class="money text-[22px]"><%= inr(totals.cash) %></p></div>
+    <div class="card card-pad col-span-2 lg:col-span-1"><p class="text-[13px] text-ink-muted">Other</p><p class="money text-[22px]"><%= inr(totals.other) %></p></div>
+  </div>
+
+  <% if (!daily.length) { %>
+    <div class="card p-10 text-center">
+      <div class="mx-auto mb-3 w-11 h-11 rounded-full bg-cream grid place-items-center text-ink-muted"><%- icon('wallet') %></div>
+      <p class="font-semibold">No collections in this period</p>
+      <p class="text-ink-muted">Try another date range.</p>
+    </div>
+  <% } else { %>
+  <div class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <div class="card self-start">
+      <div class="px-5 py-4 border-b border-line"><h2 class="card-title">By day</h2></div>
+      <div class="overflow-x-auto">
+        <table class="tbl">
+          <thead><tr><th>Date</th><th class="text-right">UPI</th><th class="text-right">Cash</th><th class="text-right">Total</th></tr></thead>
+          <tbody>
+            <% daily.forEach(d => { %>
+              <tr>
+                <td><a class="font-medium text-brand-hover" href="/admin/collections?from=<%= d.day %>&to=<%= d.day %><%= method ? '&method=' + method : '' %>"><%= fmtDate(d.day) %></a><span class="text-[12px] text-ink-muted"> · <%= d.n %></span></td>
+                <td class="text-right"><%= d.upi ? inr(d.upi) : '—' %></td>
+                <td class="text-right"><%= d.cash ? inr(d.cash) : '—' %><%= d.other ? ' +' + inr(d.other) : '' %></td>
+                <td class="text-right font-semibold"><%= inr(d.total) %><span class="block h-1 rounded-full bg-cream mt-1 overflow-hidden" aria-hidden="true"><span class="block h-full rounded-full bg-brand ml-auto" style="width: <%= Math.round((d.total * 100) / top) %>%"></span></span></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card self-start">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-line">
+        <h2 class="card-title">Payments</h2>
+        <% if (totals.count > rows.length) { %><span class="text-[12px] text-ink-muted">Latest <%= rows.length %> · export CSV for all</span><% } %>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="tbl tbl-stack">
+          <thead><tr><th>Approved</th><th>Registration</th><th>Amount</th><th>Method</th><th>By</th></tr></thead>
+          <tbody>
+            <% rows.forEach(p => { %>
+              <tr>
+                <td data-label="Approved"><%= fmtDateTime(p.reviewed_at) %></td>
+                <td data-label="Registration"><a class="text-brand-hover font-medium" <%- p.deleted_at ? '' : `href="/admin/registrations/${p.chit_id}"` %>><%= p.reg_no %></a><%= p.deleted_at ? ' (deleted)' : '' %> <span class="text-ink-muted"><%= p.name %></span></td>
+                <td data-label="Amount" class="font-semibold"><%= inr(p.amount) %> <span class="font-normal text-[12px] text-ink-muted"><%= p.months_count %> mo</span></td>
+                <td data-label="Method"><%= p.method.toUpperCase() %><%= p.utr ? ' · ' + p.utr : '' %></td>
+                <td data-label="By" class="text-ink-muted"><%= p.reviewer || '—' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <% } %>
+</div>

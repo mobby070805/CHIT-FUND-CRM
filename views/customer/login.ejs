@@ -1,0 +1,31 @@
+<div class="narrow">
+<div class="pt-4 sm:pt-6">
+  <h1 class="page-title">Welcome back</h1>
+  <p class="text-ink-muted mt-1 mb-5">Log in to pay and track your Diwali Fund.</p>
+  <% if (error) { %><div class="alert-danger mb-4"><%- icon('alert', 'w-[18px] h-[18px] shrink-0 mt-px') %><span><%= error %></span></div><% } %>
+  <form method="post" action="/login" class="space-y-4" data-busy="Logging in…">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="next" value="<%= next %>">
+    <div>
+      <label class="label" for="phone">Mobile number</label>
+      <div class="flex gap-2">
+        <span class="input w-14 shrink-0 px-0 text-center text-ink-muted">+91</span>
+        <input class="input" id="phone" name="phone" type="tel" value="<%= phone %>" inputmode="numeric" maxlength="14" placeholder="98765 43210" autocomplete="username" required>
+      </div>
+    </div>
+    <div>
+      <label class="label" for="password">Password</label>
+      <div class="relative"><input class="input pr-16" id="password" name="password" type="password" autocomplete="current-password" required><button type="button" data-show-pw="password" class="absolute right-1.5 top-1/2 -translate-y-1/2 px-2.5 py-1.5 text-[13px] font-semibold text-ink-soft">Show</button></div>
+    </div>
+    <button class="btn-primary btn-block py-3">Log in</button>
+  </form>
+  <div class="text-center mt-5 space-y-2 text-[13px]">
+    <% if (waBusiness()) { %>
+      <p><a class="inline-block py-1 font-semibold text-ink-soft underline" href="<%= waBusiness('Hi, I forgot my Diwali Fund password. My mobile number is ') %>">Forgot password? Chat with us on WhatsApp</a></p>
+    <% } else if (S.phone) { %>
+      <p><a class="inline-block py-1 font-semibold text-ink-soft underline" href="tel:<%= S.phone.replace(/[^\d+]/g, '') %>">Forgot password? Call us</a></p>
+    <% } %>
+    <p class="text-ink-muted">New here? <a class="font-semibold text-brand-hover underline" href="/plans">View chit plans</a></p>
+  </div>
+</div>
+</div>

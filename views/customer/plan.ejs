@@ -1,0 +1,53 @@
+<% const rows = Array.from({ length: months }, (_, i) => ({ month: addMonths(startMonth, i), status: 'plan' })); %>
+<div class="lg:grid lg:grid-cols-2 lg:gap-x-12 lg:items-start">
+  <div class="rounded-card bg-ink text-white p-5 lg:p-8 lg:row-span-3">
+    <p class="text-white/70 text-[13px]"><%= months %>-month plan · <%= shortLabel(startMonth) %> – <%= shortLabel(endMonth) %></p>
+    <p class="money text-[30px] leading-tight mt-1 mb-4"><%= inr(amount) %><span class="font-sans font-medium text-[15px] text-white/70 tracking-normal"> / month</span></p>
+    <%- include('../partials/wheel', { rows, amount, bonus: t.bonus, won: true, big: months + ' + 1', small: 'months', size: 'w-[220px] lg:w-[280px]', legend: true }) %>
+    <div class="grid grid-cols-3 gap-2 mt-5 text-center">
+      <div><p class="text-[11.5px] text-white/70">You pay</p><p class="font-display font-semibold text-[16px]"><%= inr(t.pay) %></p></div>
+      <div><p class="text-[11.5px] text-white/70">Chakra adds</p><p class="font-display font-semibold text-[16px]">+ <%= inr(t.bonus) %></p></div>
+      <div><p class="text-[11.5px] text-white/70">You get</p><p class="font-display font-semibold text-[16px]"><%= inr(t.total) %></p></div>
+    </div>
+  </div>
+
+  <div class="card card-pad mt-3 lg:mt-0">
+    <h2 class="card-title mb-3">How it works</h2>
+    <dl class="text-[13.5px] space-y-2">
+      <div class="flex justify-between gap-3"><dt class="text-ink-muted">First installment</dt><dd class="font-semibold"><%= later ? 'By ' + fmtDate(startMonth + '-' + String(season.due_day).padStart(2, '0')) : 'Today' %></dd></div>
+      <div class="flex justify-between gap-3"><dt class="text-ink-muted">Then every month by the</dt><dd class="font-semibold"><%= ordinal(season.due_day) %></dd></div>
+      <div class="flex justify-between gap-3"><dt class="text-ink-muted">Last installment</dt><dd class="font-semibold"><%= longLabel(endMonth) %></dd></div>
+      <div class="flex justify-between gap-3"><dt class="text-ink-muted">How to pay</dt><dd class="font-semibold">UPI + screenshot</dd></div>
+    </dl>
+    <ul class="space-y-1.5 border-t border-line mt-4 pt-4">
+      <li class="flex gap-2"><span class="text-green"><%- icon('check') %></span>1 month cash bonus, free</li>
+      <% String(S.benefits || '').split('\n').map(x => x.trim()).filter(x => x && !/bonus/i.test(x)).forEach(b => { %>
+        <li class="flex gap-2"><span class="text-green"><%- icon('check') %></span><%= b %></li>
+      <% }) %>
+    </ul>
+  </div>
+
+  <div class="card mt-3 divide-y divide-line">
+    <details class="p-4 group">
+      <summary class="font-semibold cursor-pointer flex items-center justify-between gap-3">What if I miss a month?<span class="text-ink-muted text-[20px] leading-none group-open:rotate-45 transition-transform">+</span></summary>
+      <p class="mt-2 text-ink-muted whitespace-pre-line"><%= season.missed_text || 'You can pay a missed month any time before the last installment. Your bonus is added once all months are paid.' %></p>
+    </details>
+    <details class="p-4 group">
+      <summary class="font-semibold cursor-pointer flex items-center justify-between gap-3">Terms & conditions<span class="text-ink-muted text-[20px] leading-none group-open:rotate-45 transition-transform">+</span></summary>
+      <p class="mt-2 text-ink-muted whitespace-pre-line"><%= season.terms || 'Terms will be shared by Chakra Crackers.' %></p>
+    </details>
+  </div>
+
+  <div class="cta-bar lg:!mt-4">
+    <% if (customer) { %>
+      <form method="post" action="/join">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="amount" value="<%= amount %>">
+        <input type="hidden" name="len" value="<%= months %>">
+        <button class="btn-primary btn-block py-3">Join this plan</button>
+      </form>
+    <% } else { %>
+      <a href="/register?amount=<%= amount %>&len=<%= months %>" class="btn-primary btn-block py-3">Join this plan</a>
+    <% } %>
+  </div>
+</div>

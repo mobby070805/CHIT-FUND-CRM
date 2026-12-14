@@ -1,0 +1,40 @@
+<div class="max-w-[1240px]">
+<div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+  <div>
+    <h1 class="page-title">Overdue</h1>
+    <p class="text-ink-muted">Tap Remind to open WhatsApp with the message ready to send.</p>
+  </div>
+  <% if (rows.length) { %><p class="text-right"><span class="money text-[26px] leading-none text-danger"><%= inr(total) %></span><br><span class="text-[13px] text-ink-muted">late across <%= rows.length %> chit<%= rows.length === 1 ? '' : 's' %></span></p><% } %>
+</div>
+<% if (!rows.length) { %>
+  <div class="card p-10 text-center">
+    <div class="mx-auto mb-3 w-11 h-11 rounded-full bg-green-soft grid place-items-center text-green"><%- icon('check') %></div>
+    <p class="font-semibold">Nobody is overdue</p>
+    <p class="text-ink-muted">Everyone has paid up to their current month.</p>
+  </div>
+<% } else { %>
+<div class="md:rounded-card md:border md:border-line md:bg-surface md:overflow-hidden"><div class="overflow-x-auto">
+  <table class="tbl tbl-stack">
+    <thead><tr><th>Customer</th><th>Late</th><th>Amount</th><th>Months paid</th><th>Last payment</th><th>Last reminded</th><th></th></tr></thead>
+    <tbody>
+      <% rows.forEach(r => { const s = r.summary; %>
+        <tr>
+          <td class="md:h-16"><%- include('../partials/person', { name: r.name, sub: `${r.reg_no} · ${phoneFmt(r.phone)}`, href: `/admin/registrations/${r.id}` }) %></td>
+          <td data-label="Late"><span class="pill pill-danger"><%= s.overdue %> month<%= s.overdue > 1 ? 's' : '' %></span></td>
+          <td data-label="Amount" class="font-semibold"><%= inr(s.overdueAmount) %></td>
+          <td data-label="Months paid"><%= s.paid %> of <%= r.months %></td>
+          <td data-label="Last payment" class="text-ink-muted"><%= last.get(r.id) ? fmtDate(last.get(r.id)) : 'Never' %></td>
+          <td data-label="Last reminded" class="text-ink-muted"><span id="reminded-<%= r.id %>"><%= r.reminded_at ? fmtDate(r.reminded_at) : 'Not yet' %></span></td>
+          <td>
+            <div class="flex justify-end gap-2 w-full">
+              <a class="btn-ghost btn-sm" href="tel:+91<%= r.phone %>">Call</a>
+              <a class="btn-primary btn-sm" href="<%= r.wa %>" target="_blank" rel="noopener" data-remind="/admin/overdue/<%= r.id %>/remind" data-csrf="<%= csrf %>" data-reminded="reminded-<%= r.id %>"><%- icon('whatsapp', 'w-4 h-4') %>Remind</a>
+            </div>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div></div>
+<% } %>
+</div>

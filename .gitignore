@@ -1,0 +1,9 @@
+node_modules/
+data/
+.env
+*.log
+
+# Local only: test logins, design backups, editor/tool settings
+TEST-LOGIN.txt
+.design-backup/
+.claude/

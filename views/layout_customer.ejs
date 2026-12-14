@@ -1,0 +1,51 @@
+<%- include('partials/head') %>
+<%
+  const tabs = [
+    { key: 'home', href: '/', label: 'Home', ic: 'home' },
+    { key: 'schedule', href: '/schedule', label: 'Schedule', ic: 'calendar' },
+    { key: 'pay', href: '/pay', label: 'Pay', ic: 'card' },
+    { key: 'profile', href: '/profile', label: 'Profile', ic: 'user' },
+  ];
+  const showNav = customer && typeof nav !== 'undefined' && nav;
+%>
+<body class="min-h-screen">
+<header class="sticky top-0 z-20 bg-cream/95 backdrop-blur border-b border-line pt-[env(safe-area-inset-top)]">
+  <div class="mx-auto max-w-[480px] lg:max-w-[1080px] h-[72px] lg:h-20 px-4 flex items-center justify-between gap-3">
+    <% if (typeof back !== 'undefined' && back) { %>
+      <a href="<%= back %>" class="flex items-center gap-1.5 font-display font-semibold text-[16px] min-w-0 -ml-1 py-2 pr-2">
+        <%- icon('left', 'w-5 h-5 shrink-0') %><span class="truncate"><%= title %></span>
+      </a>
+    <% } else { %>
+      <%- include('partials/brand') %>
+    <% } %>
+    <% if (showNav) { %>
+      <nav class="hidden lg:flex gap-1">
+        <% tabs.forEach(t => { %>
+          <a href="<%= t.href %>" class="nav-item <%= nav === t.key ? 'active' : '' %>" <%- nav === t.key ? 'aria-current="page"' : '' %>><%- icon(t.ic) %><%= t.label %></a>
+        <% }) %>
+      </nav>
+    <% } else if (customer) { %>
+      <a href="/" class="btn-ghost btn-sm shrink-0">My Fund</a>
+    <% } %>
+  </div>
+</header>
+<div class="mx-auto max-w-[480px] lg:max-w-[1080px] min-h-[calc(100vh-4rem)] flex flex-col <%= showNav ? 'pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12' : 'pb-[calc(2rem+env(safe-area-inset-bottom))]' %>">
+  <main class="flex-1 px-4 pt-4 lg:pt-8 min-w-0">
+    <%- include('partials/flash') %>
+    <%- body %>
+  </main>
+</div>
+<% if (showNav) { %>
+<nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-line pb-[env(safe-area-inset-bottom)]">
+  <div class="mx-auto max-w-[480px] grid grid-cols-4">
+    <% tabs.forEach(t => { const on = nav === t.key; %>
+      <a href="<%= t.href %>" class="flex flex-col items-center gap-1 pt-2 pb-2 min-h-[56px] text-[11px] font-medium <%= on ? 'text-brand-hover' : 'text-ink-muted' %>" <%- on ? 'aria-current="page"' : '' %>>
+        <span class="rounded-full px-4 py-0.5 <%= on ? 'bg-brand-soft' : '' %>"><%- icon(t.ic, 'w-[22px] h-[22px]') %></span><%= t.label %>
+      </a>
+    <% }) %>
+  </div>
+</nav>
+<% } %>
+<script src="/static/app.js?v=<%= assetV %>" defer></script>
+</body>
+</html>

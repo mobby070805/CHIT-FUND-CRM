@@ -1,0 +1,72 @@
+<%
+  const tabs = [['ready', 'To pack', 'clock'], ['packed', 'Packed', 'gift'], ['shipped', 'Shipped', 'truck'], ['delivered', 'Delivered', 'check']];
+  const nextStage = { ready: 'packed', packed: 'shipped', shipped: 'delivered' }[tab];
+  const nextLabel = { packed: 'Mark packed', shipped: 'Mark shipped', delivered: 'Mark delivered' }[nextStage];
+  const back = `/admin/dispatch?tab=${tab}`;
+%>
+<div class="max-w-[1240px]">
+  <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+    <div>
+      <h1 class="page-title">Dispatch</h1>
+      <p class="text-ink-muted">Fully paid chits, from packing to delivery. <%= stillPaying %> active chit<%= stillPaying === 1 ? ' is' : 's are' %> still paying.</p>
+    </div>
+    <a href="/admin/dispatch?tab=<%= tab %>&format=csv" class="btn-ghost btn-sm"><%- icon('download', 'w-4 h-4') %>Packing list CSV</a>
+  </div>
+
+  <nav class="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-4" aria-label="Delivery stages">
+    <% tabs.forEach(([k, label, ic], i) => { const on = tab === k; %>
+      <a href="/admin/dispatch?tab=<%= k %>" <%- on ? 'aria-current="page"' : '' %> class="rounded-card p-4 flex items-center gap-3 transition <%= on ? 'bg-ink text-white' : 'card hover:border-ink/30' %>">
+        <span class="w-10 h-10 shrink-0 rounded-full grid place-items-center <%= on ? 'bg-brand text-white' : 'bg-cream text-ink-soft' %>"><%- icon(ic, 'w-5 h-5') %></span>
+        <span class="flex-1"><span class="block money text-[22px] leading-none"><%= counts[k] %></span><span class="block text-[13px] mt-1 <%= on ? 'text-white/70' : 'text-ink-muted' %>"><%= label %></span></span>
+        <% if (i < 3) { %><span class="hidden lg:block <%= on ? 'text-white/50' : 'text-ink-faint' %>"><%- icon('right', 'w-4 h-4') %></span><% } %>
+      </a>
+    <% }) %>
+  </nav>
+
+  <div class="card">
+    <% if (!list.length) { %>
+      <div class="p-10 text-center">
+        <div class="mx-auto mb-3 w-11 h-11 rounded-full bg-cream grid place-items-center text-ink-muted"><%- icon('truck') %></div>
+        <p class="font-semibold"><%= { ready: 'Nothing to pack', packed: 'Nothing packed', shipped: 'Nothing on the way', delivered: 'Nothing delivered yet' }[tab] %></p>
+        <p class="text-ink-muted"><%= tab === 'ready' ? 'Chits appear here once every month is paid.' : 'Move chits along from the previous tab.' %></p>
+      </div>
+    <% } else { %>
+    <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-line text-[13px]">
+      <span class="text-ink-muted"><%= list.length %> chit<%= list.length === 1 ? '' : 's' %>, sorted by pincode</span>
+      <span class="font-semibold">Crackers value <%= inr(value) %></span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="tbl tbl-stack">
+        <thead><tr><th>Registration</th><th>Name</th><th>Delivery address</th><th>Value</th><th>Note</th><th></th></tr></thead>
+        <tbody>
+          <% list.forEach(r => { %>
+            <tr>
+              <td data-label="Registration"><a class="text-brand-hover font-medium" href="/admin/registrations/<%= r.id %>"><%= r.reg_no %></a><p class="text-[12px] text-ink-muted"><%= inr(r.monthly_amount) %> × <%= r.months %></p></td>
+              <td data-label="Name"><%- include('../partials/person', { name: r.name, sub: phoneFmt(r.phone), href: `/admin/registrations/${r.id}` }) %></td>
+              <td data-label="Address" class="!whitespace-normal min-w-[200px]">
+                <% if (r.address || r.city) { %><%= [r.address, r.city].filter(Boolean).join(', ') %><%= r.pincode ? ' – ' + r.pincode : '' %>
+                <% } else { %><span class="pill pill-amber">No address</span><% } %>
+              </td>
+              <td data-label="Value" class="font-semibold"><%= inr(r.summary.total) %></td>
+              <td data-label="Note" class="text-ink-muted !whitespace-normal"><%= r.delivery_note || '—' %><% if (r.delivery_at) { %><p class="text-[12px]"><%= fmtDate(r.delivery_at) %></p><% } %></td>
+              <td data-label="">
+                <div class="flex justify-end gap-1.5 items-center">
+                  <% if (r.wa) { %><a class="btn-icon" href="<%= r.wa %>" target="_blank" rel="noopener" title="Tell customer on WhatsApp"><%- icon('whatsapp', 'w-4 h-4') %></a><% } %>
+                  <% if (nextStage) { %>
+                    <form method="post" action="/admin/registrations/<%= r.id %>/delivery" class="flex gap-1.5">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="<%= back %>">
+                      <input type="hidden" name="stage" value="<%= nextStage %>"><input type="hidden" name="note" value="<%= r.delivery_note || '' %>">
+                      <button class="<%= nextStage === 'delivered' ? 'btn-primary' : 'btn-ink' %> btn-sm"><%= nextLabel %></button>
+                    </form>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+  </div>
+  <p class="hint mt-3">Open a registration to add a note such as the transport name or LR number. The WhatsApp button sends the customer their delivery update.</p>
+</div>

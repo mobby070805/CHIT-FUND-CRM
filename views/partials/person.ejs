@@ -1,0 +1,7 @@
+<div class="flex items-center gap-3 min-w-0 text-left">
+  <span class="w-9 h-9 shrink-0 rounded-full bg-brand-soft text-brand-hover grid place-items-center font-display font-semibold text-[14px]" aria-hidden="true"><%= String(name || '?').trim().slice(0, 1).toUpperCase() %></span>
+  <div class="min-w-0">
+    <p class="font-semibold truncate"><% if (href) { %><a href="<%= href %>" class="hover:underline"><%= name %></a><% } else { %><%= name %><% } %></p>
+    <p class="text-[12px] text-ink-muted truncate"><%= sub %></p>
+  </div>
+</div>

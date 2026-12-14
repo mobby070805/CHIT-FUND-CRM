@@ -1,0 +1,19 @@
+<div class="narrow pt-6 lg:pt-12">
+  <div class="card p-6 sm:p-8">
+    <div class="w-12 h-12 rounded-full bg-ink text-white grid place-items-center mb-4"><%- icon('shield', 'w-6 h-6') %></div>
+    <h1 class="page-title">Admin login</h1>
+    <p class="text-ink-muted mt-1 mb-5">For Chakra Diwali Fund staff.</p>
+    <% if (error) { %><div class="alert-danger mb-4"><%- icon('alert', 'w-[18px] h-[18px] shrink-0 mt-px') %><span><%= error %></span></div><% } %>
+    <form method="post" action="/admin/login" class="space-y-4">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="next" value="<%= next %>">
+      <div><label class="label" for="email">Email</label><input class="input" id="email" name="email" type="email" value="<%= email %>" autocomplete="username" required autofocus></div>
+      <div>
+        <label class="label" for="password">Password</label>
+        <div class="relative"><input class="input pr-16" id="password" name="password" type="password" autocomplete="current-password" required><button type="button" data-show-pw="password" class="absolute right-1.5 top-1/2 -translate-y-1/2 px-2.5 py-1.5 text-[13px] font-semibold text-ink-soft">Show</button></div>
+      </div>
+      <button class="btn-primary btn-block py-3">Log in</button>
+    </form>
+  </div>
+  <p class="text-center text-[13px] text-ink-muted mt-4">Are you a customer? <a href="/login" class="font-semibold text-brand-hover underline">Log in here</a></p>
+</div>

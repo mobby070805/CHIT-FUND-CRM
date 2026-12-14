@@ -1,0 +1,156 @@
+<h1 class="page-title mb-5">Settings</h1>
+<div class="max-w-[1040px] lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-8 lg:items-start">
+<nav class="flex lg:flex-col gap-1 overflow-x-auto lg:sticky lg:top-20 mb-4 lg:mb-0 -mx-4 px-4 lg:mx-0 lg:px-0" aria-label="Settings sections">
+  <% [['upi', 'UPI payment', 'wallet'], ['business', 'Business', 'home'], ['text', 'Plans & slip', 'file'], ['whatsapp', 'WhatsApp', 'whatsapp'], ['email', 'Email & import', 'upload'], ['admins', 'Admin users', 'users'], ['account', 'My account', 'user'], ['password', 'My password', 'shield']].forEach(([id, l, ic]) => { %><a href="#sec-<%= id %>" class="nav-item shrink-0"><%- icon(ic) %><%= l %></a><% }) %>
+</nav>
+<div class="space-y-4 min-w-0">
+  <form method="post" action="/admin/settings" enctype="multipart/form-data" class="space-y-4">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+    <div id="sec-upi" class="card card-pad grid gap-4 md:grid-cols-2">
+      <h2 class="card-title md:col-span-2">UPI payment</h2>
+      <div><label class="label" for="upi_id">UPI ID</label><input class="input" id="upi_id" name="upi_id" value="<%= S.upi_id %>" placeholder="chakracrackers@okaxis"></div>
+      <div><label class="label" for="payee_name">Payee name</label><input class="input" id="payee_name" name="payee_name" value="<%= S.payee_name %>"></div>
+      <div class="md:col-span-2 flex gap-4 items-start">
+        <% if (S.qr_path) { %><img src="/media/qr" alt="Current QR" class="w-28 h-28 object-contain rounded-input border border-line bg-white p-1"><% } %>
+        <div class="flex-1">
+          <label class="label" for="qr">UPI QR code image</label>
+          <input class="input py-2" id="qr" name="qr" type="file" accept="image/jpeg,image/png,image/webp">
+          <% if (S.qr_path) { %><label class="flex items-center gap-2 mt-2 text-[13px]"><input type="checkbox" name="remove_qr" value="1"> Remove current QR</label><% } %>
+        </div>
+      </div>
+    </div>
+
+    <div id="sec-business" class="card card-pad grid gap-4 md:grid-cols-2">
+      <h2 class="card-title md:col-span-2">Business details (shown on slips and receipts)</h2>
+      <div><label class="label" for="business_name">Business name</label><input class="input" id="business_name" name="business_name" value="<%= S.business_name %>"></div>
+      <div><label class="label" for="business_place">Place</label><input class="input" id="business_place" name="business_place" value="<%= S.business_place %>"></div>
+      <div><label class="label" for="phone">Phone</label><input class="input" id="phone" name="phone" value="<%= S.phone %>"></div>
+      <div><label class="label" for="whatsapp">WhatsApp number (with 91)</label><input class="input" id="whatsapp" name="whatsapp" value="<%= S.whatsapp %>" inputmode="numeric"><p class="hint">Customers' "Help" and "Forgot password" open this chat.</p></div>
+      <div><label class="label" for="email">Email</label><input class="input" id="email" name="email" value="<%= S.email %>"></div>
+      <div><label class="label" for="website">Website</label><input class="input" id="website" name="website" value="<%= S.website %>"></div>
+      <div>
+        <label class="label" for="reg_start">Registration numbers start from</label>
+        <input class="input" id="reg_start" name="reg_start" type="number" min="1" max="9999" value="<%= S.reg_start %>" inputmode="numeric">
+        <p class="hint">Made automatically: CHIT + season year + joining month letter + number, e.g. CHIT2027O<%= String(S.reg_start || 1).padStart(4, '0') %>. Numbers already used are never repeated.</p>
+      </div>
+      <div class="md:col-span-2 flex gap-4 items-start">
+        <% if (S.logo_path) { %><img src="/media/logo" alt="Current logo" class="w-20 h-20 object-contain rounded-input border border-line bg-white p-1"><% } %>
+        <div class="flex-1">
+          <label class="label" for="logo">Logo</label>
+          <input class="input py-2" id="logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp">
+          <% if (S.logo_path) { %><label class="flex items-center gap-2 mt-2 text-[13px]"><input type="checkbox" name="remove_logo" value="1"> Remove current logo</label><% } %>
+          <p class="hint">The full logo. Shown at the top of every page, and on slips and receipts.</p>
+        </div>
+      </div>
+      <div class="md:col-span-2 flex gap-4 items-start">
+        <% if (S.side_path) { %><img src="/media/side" alt="Current picture beside the logo" class="w-20 h-20 object-contain rounded-input border border-line bg-white p-1"><% } %>
+        <div class="flex-1">
+          <label class="label" for="side">Picture beside the logo <span class="text-ink-muted">(optional)</span></label>
+          <input class="input py-2" id="side" name="side" type="file" accept="image/jpeg,image/png,image/webp">
+          <% if (S.side_path) { %><label class="flex items-center gap-2 mt-2 text-[13px]"><input type="checkbox" name="remove_side" value="1"> Remove this picture</label><% } %>
+          <p class="hint">For example a god picture. Shown after the logo at the top of every page. A PNG with a see-through background looks best.</p>
+        </div>
+      </div>
+      <div class="md:col-span-2 flex gap-4 items-start">
+        <% if (S.mark_path) { %><img src="/media/mark" alt="Current small icon" class="w-20 h-20 object-contain rounded-input border border-line bg-white p-1"><% } %>
+        <div class="flex-1">
+          <label class="label" for="mark">Small icon</label>
+          <input class="input py-2" id="mark" name="mark" type="file" accept="image/jpeg,image/png,image/webp">
+          <% if (S.mark_path) { %><label class="flex items-center gap-2 mt-2 text-[13px]"><input type="checkbox" name="remove_mark" value="1"> Remove current icon</label><% } %>
+          <p class="hint">A square picture without text. Shown on the browser tab.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="sec-text" class="card card-pad space-y-4">
+      <h2 class="card-title">Plans page & slip text</h2>
+      <div><label class="label" for="benefits">Benefits (one per line)</label><textarea class="input" id="benefits" name="benefits" rows="3"><%= S.benefits %></textarea></div>
+      <div><label class="label" for="slip_remarks">Default remarks for new registrations</label><input class="input" id="slip_remarks" name="slip_remarks" value="<%= S.slip_remarks %>"></div>
+      <div><label class="label" for="slip_footer">Slip footer</label><input class="input" id="slip_footer" name="slip_footer" value="<%= S.slip_footer %>"></div>
+    </div>
+
+    <div id="sec-whatsapp" class="card card-pad space-y-4">
+      <h2 class="card-title">WhatsApp messages</h2>
+      <p class="text-ink-muted !mt-1">Click inside a message, then tap a detail to add it. The green bubble shows what the customer will read.</p>
+      <div class="flex flex-wrap gap-1.5"><% ['name', 'amount', 'reg_no', 'month_no', 'months', 'month', 'due', 'paid', 'pending', 'paid_months', 'phone', 'password', 'stage', 'note', 'link'].forEach(k => { %><button type="button" class="pill pill-muted py-1 border border-line hover:bg-brand-soft hover:text-brand-hover" data-insert="{<%= k %>}"><%= k.replace('_', ' ') %></button><% }) %></div>
+      <div><label class="label" for="wa_reminder">Overdue reminder</label><textarea class="input" id="wa_reminder" name="wa_reminder" data-wa rows="3"><%= S.wa_reminder %></textarea></div>
+      <div><label class="label" for="wa_receipt">Payment received</label><textarea class="input" id="wa_receipt" name="wa_receipt" data-wa rows="2"><%= S.wa_receipt %></textarea></div>
+      <div><label class="label" for="wa_slip">Billing slip</label><textarea class="input" id="wa_slip" name="wa_slip" data-wa rows="2"><%= S.wa_slip %></textarea></div>
+      <div><label class="label" for="wa_password">Temporary password</label><textarea class="input" id="wa_password" name="wa_password" data-wa rows="2"><%= S.wa_password %></textarea></div>
+      <div><label class="label" for="wa_delivery">Delivery update</label><textarea class="input" id="wa_delivery" name="wa_delivery" data-wa rows="2"><%= S.wa_delivery %></textarea></div>
+    </div>
+    <div class="sticky bottom-[60px] md:bottom-0 z-10 bg-cream/95 backdrop-blur py-3"><button class="btn-primary px-6 py-3">Save settings</button></div>
+  </form>
+
+  <form method="post" action="/admin/settings" enctype="multipart/form-data" id="sec-email" class="card card-pad space-y-4">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div>
+      <div class="flex items-center gap-2 mb-1">
+        <h2 class="card-title">Email</h2>
+        <%- smtp ? '<span class="pill bg-green text-white">On</span>' : '<span class="pill bg-line text-ink-soft">Off</span>' %>
+      </div>
+      <p class="text-ink-muted"><%= smtp ? 'Email is on. You get an email for every new registration and payment, and customers with an email get reminders and receipts.' : 'Email is off. Add your Gmail details on the server (SMTP_HOST, SMTP_USER, SMTP_PASS, SMTP_FROM) to turn it on.' %></p>
+    </div>
+    <div class="grid gap-3 md:grid-cols-3 items-end">
+      <div class="md:col-span-2">
+        <label class="label" for="alert_email">Send new registration and payment alerts to</label>
+        <input class="input" id="alert_email" name="alert_email" type="email" value="<%= S.alert_email %>" placeholder="you@gmail.com">
+        <p class="hint">An email comes here when a customer signs up for a plan or uploads a payment. Leave empty to stop these emails.</p>
+      </div>
+      <button class="btn-ink">Save email</button>
+    </div>
+  </form>
+
+  <div class="card card-pad">
+    <h2 class="card-title mb-1">Import old customers</h2>
+    <p class="text-ink-muted mb-3">Bring in your existing customers from a CSV file. Each one gets a login with a random password.</p>
+    <div class="flex flex-wrap gap-2">
+      <a href="/admin/import" class="btn-ghost"><%- icon('upload', 'w-4 h-4') %>Import CSV</a>
+      <a href="/admin/import/sample.csv" class="btn-ghost"><%- icon('download', 'w-4 h-4') %>Download sample CSV</a>
+    </div>
+  </div>
+
+  <div class="card" id="sec-admins">
+    <h2 class="card-title px-5 py-4 border-b border-line">Admin users</h2>
+    <div class="divide-y divide-line">
+      <% admins.forEach(a => { %>
+        <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+          <div><p class="font-semibold"><%= a.name %><%= a.id === admin.id ? ' (you)' : '' %></p><p class="text-[13px] text-ink-muted"><%= a.email %></p></div>
+          <% if (a.id !== admin.id) { %>
+            <div class="flex gap-2">
+              <form method="post" action="/admin/admins/<%= a.id %>/reset" data-confirm="Create a new temporary password for <%= a.email %>?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn-ghost btn-sm">Reset password</button></form>
+              <form method="post" action="/admin/admins/<%= a.id %>/delete" data-confirm="Remove admin <%= a.email %>?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn-danger btn-sm">Remove</button></form>
+            </div>
+          <% } %>
+        </div>
+      <% }) %>
+    </div>
+    <form method="post" action="/admin/admins" class="grid gap-3 md:grid-cols-4 items-end px-5 py-4 border-t border-line bg-cream/50">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div><label class="label" for="a-name">Name</label><input class="input" id="a-name" name="name" required></div>
+      <div><label class="label" for="a-email">Email</label><input class="input" id="a-email" name="email" type="email" required></div>
+      <div><label class="label" for="a-pw">Password</label><input class="input" id="a-pw" name="password" type="password" minlength="8" autocomplete="new-password" required></div>
+      <button class="btn-ink">Add admin</button>
+    </form>
+  </div>
+
+  <form method="post" action="/admin/me" class="card card-pad grid gap-3 md:grid-cols-3 items-end" id="sec-account">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="md:col-span-3">
+      <h2 class="card-title">My name</h2>
+      <p class="hint">Shown on the dashboard ("Good to see you, …") and on payments you approve.</p>
+    </div>
+    <div class="md:col-span-2"><label class="label" for="me-name">Your name</label><input class="input" id="me-name" name="name" value="<%= admin.name %>" maxlength="60" required></div>
+    <button class="btn-ink">Save name</button>
+  </form>
+
+  <form method="post" action="/admin/password" class="card card-pad grid gap-3 md:grid-cols-3 items-end" id="sec-password">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <h2 class="card-title md:col-span-3">Change my password</h2>
+    <div><label class="label" for="cur">Current password</label><input class="input" id="cur" name="current" type="password" autocomplete="current-password" required></div>
+    <div><label class="label" for="npw">New password</label><input class="input" id="npw" name="password" type="password" minlength="8" autocomplete="new-password" required></div>
+    <button class="btn-ink">Change password</button>
+  </form>
+</div>
+</div>

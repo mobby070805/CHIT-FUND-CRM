@@ -1,0 +1,77 @@
+<div class="narrow">
+<h1 class="page-title mb-3">Profile</h1>
+
+<div class="card card-pad mb-3">
+  <div class="flex items-center gap-3">
+    <span class="w-14 h-14 rounded-full bg-brand text-white grid place-items-center font-display font-bold text-[18px]"><%= customer.name.slice(0, 1).toUpperCase() %></span>
+    <div class="flex-1 min-w-0">
+      <p class="font-semibold truncate"><%= customer.name %></p>
+      <p class="text-[13px] text-ink-muted"><%= phoneFmt(customer.phone) %></p>
+      <% if (customer.email) { %><p class="text-[13px] text-ink-muted truncate"><%= customer.email %></p><% } %>
+    </div>
+    <a href="#" data-toggle="edit-form" class="btn-ghost btn-sm shrink-0">Edit</a>
+  </div>
+  <form id="edit-form" method="post" action="/profile" class="space-y-3 mt-4 border-t border-line pt-4" <%= edit ? '' : 'hidden' %>>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div><label class="label" for="name">Full name</label><input class="input" id="name" name="name" value="<%= customer.name %>" required></div>
+    <div><label class="label" for="email">Email</label><input class="input" id="email" name="email" type="email" value="<%= customer.email || '' %>"></div>
+    <div><label class="label" for="address">Delivery address</label><textarea class="input" id="address" name="address" rows="2" autocomplete="street-address"><%= customer.address || '' %></textarea></div>
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="label" for="city">City</label><input class="input" id="city" name="city" value="<%= customer.city || '' %>"></div>
+      <div><label class="label" for="pincode">Pincode</label><input class="input" id="pincode" name="pincode" inputmode="numeric" autocomplete="postal-code" maxlength="6" value="<%= customer.pincode || '' %>"></div>
+    </div>
+    <label class="flex items-center gap-2.5 text-[13.5px]"><input type="checkbox" name="email_reminders" value="1" class="w-4 h-4 accent-brand" <%= customer.email_reminders ? 'checked' : '' %>> Email me payment reminders</label>
+    <p class="hint">To change your mobile number, chat with us on WhatsApp.</p>
+    <button class="btn-primary">Save</button>
+  </form>
+</div>
+
+<div class="card card-pad mb-3">
+  <p class="font-semibold mb-1">Delivery address</p>
+  <p class="text-ink-muted"><%= customer.address || 'Not added yet' %><%= customer.city ? ', ' + customer.city : '' %><%= customer.pincode ? ' – ' + customer.pincode : '' %></p>
+</div>
+
+<div class="card card-pad mb-3">
+  <p class="font-semibold mb-2">My chits</p>
+  <% if (!chits.length) { %><p class="text-ink-muted">No plans yet. <a href="/plans" class="underline">View chit plans</a></p><% } %>
+  <div class="space-y-2">
+    <% chits.forEach(ch => { %>
+      <a href="/schedule?chit=<%= ch.id %>" class="flex items-center justify-between gap-3 rounded-input border border-line p-3 hover:bg-cream active:bg-cream">
+        <div class="min-w-0">
+          <p class="font-semibold"><%= inr(ch.monthly_amount) %> <span class="font-normal text-ink-muted">/ month</span></p>
+          <p class="text-[12px] text-ink-muted truncate"><%= ch.season.name %> · <%= ch.reg_no %></p>
+          <p class="text-[12px] text-ink-muted"><%= ch.summary.paid %> of <%= ch.months %> months paid</p>
+          <div class="h-1.5 w-40 max-w-full rounded-full bg-cream mt-1.5 overflow-hidden"><div class="h-full bg-brand rounded-full" style="width: <%= ch.summary.percent %>%"></div></div>
+        </div>
+        <%- ch.status !== 'delivered' && ['packed', 'shipped'].includes(ch.delivery_stage) ? pill(ch.delivery_stage) : ch.status === 'completed' ? pill('completed', 'Fully paid') : pill(ch.status) %>
+      </a>
+    <% }) %>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <button type="button" data-toggle="receipts" class="w-full flex items-center justify-between px-4 py-3.5 font-medium"><span class="flex items-center gap-3"><span class="text-ink-muted"><%- icon('file') %></span>Payment receipts</span><%- icon('right', 'w-4 h-4 text-ink-muted') %></button>
+  <div id="receipts" hidden class="border-t border-line px-4 py-2">
+    <% if (!receipts.length) { %><p class="text-ink-muted py-2">No receipts yet. They appear here once a payment is confirmed.</p><% } %>
+    <% receipts.forEach(p => { %>
+      <a href="/receipts/<%= p.id %>" class="flex justify-between gap-3 py-3 border-b border-line last:border-0">
+        <span class="min-w-0"><%= fmtDate(p.reviewed_at || p.created_at) %> · <%= p.months_count %> mo<%= chits.length > 1 ? ' · ' + p.reg_no : '' %></span>
+        <span class="font-semibold"><%= inr(p.amount) %></span>
+      </a>
+    <% }) %>
+  </div>
+  <button type="button" data-toggle="pw-form" class="w-full flex items-center justify-between px-4 py-3.5 font-medium border-t border-line"><span class="flex items-center gap-3"><span class="text-ink-muted"><%- icon('shield') %></span>Change password</span><%- icon('right', 'w-4 h-4 text-ink-muted') %></button>
+  <form id="pw-form" hidden method="post" action="/profile/password" class="border-t border-line p-4 space-y-3">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div><label class="label" for="current">Current password</label><input class="input" id="current" name="current" type="password" autocomplete="current-password" required></div>
+    <div><label class="label" for="password">New password</label><input class="input" id="password" name="password" type="password" minlength="6" autocomplete="new-password" required></div>
+    <button class="btn-ink">Change password</button>
+  </form>
+  <% if (waBusiness()) { %><a href="<%= waBusiness('Hi, I need help with my Diwali Fund.') %>" class="flex items-center justify-between px-4 py-3.5 font-medium border-t border-line"><span class="flex items-center gap-3"><span class="text-ink-muted"><%- icon('whatsapp') %></span>Help on WhatsApp</span><%- icon('right', 'w-4 h-4 text-ink-muted') %></a><% } %>
+  <a href="/terms" class="flex items-center justify-between px-4 py-3.5 font-medium border-t border-line"><span class="flex items-center gap-3"><span class="text-ink-muted"><%- icon('check') %></span>Terms & conditions</span><%- icon('right', 'w-4 h-4 text-ink-muted') %></a>
+  <form method="post" action="/logout" class="border-t border-line">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="w-full flex items-center gap-3 px-4 py-3.5 font-semibold text-danger"><%- icon('logout') %>Log out</button>
+  </form>
+</div>
+</div>

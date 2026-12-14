@@ -1,0 +1,63 @@
+<% if (!chit) { %>
+  <div class="narrow card card-pad text-center mt-4">
+    <h1 class="card-title mb-1">No plan yet</h1>
+    <p class="text-ink-muted mb-5">Join a Diwali Fund plan to see your monthly schedule.</p>
+    <a href="/plans" class="btn-primary">View chit plans</a>
+  </div>
+<% } else { const s = chit.summary; %>
+  <div class="flex items-center justify-between gap-3 mb-3 lg:mb-5">
+    <h1 class="page-title">Schedule</h1>
+    <a href="/slip/<%= chit.reg_no %>" class="btn-ghost btn-sm shrink-0"><%- icon('file', 'w-4 h-4') %>Statement</a>
+  </div>
+
+  <% if (chits.length > 1) { %>
+    <div class="seg mb-3 overflow-x-auto [&>a]:whitespace-nowrap [&>a]:px-3 bg-ink/5">
+      <% chits.forEach(x => { %><a href="/schedule?chit=<%= x.id %>" class="<%= x.id === chit.id ? 'on' : '' %>"><%= inr(x.monthly_amount) %> · <%= x.reg_no.slice(-5) %></a><% }) %>
+    </div>
+  <% } %>
+
+  <div class="lg:grid lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-5 lg:items-start">
+    <div class="rounded-card bg-ink text-white p-5 mb-3 lg:sticky lg:top-20">
+      <div class="hidden lg:block mb-5">
+        <%- include('../partials/wheel', { rows: s.rows, amount: chit.monthly_amount, bonus: s.bonus, won: s.complete, big: `${s.paid}/${s.months}`, small: 'months paid', size: 'w-[250px]', legend: true }) %>
+      </div>
+      <dl class="grid grid-cols-3 gap-2 text-[12px] text-white/70">
+        <div><dt>Paid</dt><dd class="money text-white text-[18px]"><%= inr(s.paidAmount) %></dd><dd><%= s.paid %> month<%= s.paid === 1 ? '' : 's' %></dd></div>
+        <div><dt>Left to pay</dt><dd class="money text-white text-[18px]"><%= inr(s.pendingAmount) %></dd><dd><%= s.pendingMonths %> month<%= s.pendingMonths === 1 ? '' : 's' %></dd></div>
+        <div><dt>Bonus</dt><dd class="money text-white text-[18px]"><%= inr(s.bonus) %></dd><dd>+1 month</dd></div>
+      </dl>
+    </div>
+
+    <ol class="card py-1">
+      <% s.rows.forEach(r => {
+           const p = paidBy[r.index - 1];
+           const pay = (r.status === 'due' || r.status === 'overdue') && chit.status === 'active';
+           const dot = { paid: 'bg-brand text-white', verifying: 'bg-amber-soft text-amber', overdue: 'bg-danger text-white', due: 'bg-surface text-brand-hover ring-2 ring-brand' }[r.status] || 'bg-cream text-ink-muted'; %>
+        <li class="relative flex items-center gap-3 px-4 py-3 transition hover:bg-cream/60" data-month="<%= r.index %>">
+          <span class="absolute left-[31px] top-1/2 h-full w-0.5 <%= r.status === 'paid' ? 'bg-brand' : 'bg-line' %>"></span>
+          <span class="relative w-8 h-8 shrink-0 rounded-full grid place-items-center text-[12px] font-semibold <%= dot %>"><%- r.status === 'paid' ? icon('check', 'w-4 h-4') : r.status === 'verifying' ? icon('clock', 'w-4 h-4') : r.index %></span>
+          <div class="flex-1 min-w-0">
+            <p class="font-semibold truncate"><%= longLabel(r.month) %></p>
+            <p class="text-[12px] text-ink-muted">
+              <% if (r.status === 'paid' && p) { %>Paid <%= fmtDate(p.reviewed_at || p.created_at).slice(0, 6) %> · <%= inr(chit.monthly_amount) %>
+              <% } else if (r.status === 'paid') { %>Paid · <%= inr(chit.monthly_amount) %>
+              <% } else if (r.status === 'overdue') { %><span class="font-semibold text-danger">Overdue</span> · due <%= fmtDate(r.due).slice(0, 6) %>
+              <% } else { %>Due <%= fmtDate(r.due).slice(0, 6) %> · <%= inr(chit.monthly_amount) %><% } %>
+            </p>
+          </div>
+          <% if (pay) { %>
+            <a href="/pay?chit=<%= chit.id %>" class="btn-primary btn-sm shrink-0">Pay</a>
+          <% } else if (r.status !== 'upcoming') { %><%- pill(r.status) %><% } %>
+        </li>
+      <% }) %>
+      <li class="relative flex items-center gap-3 px-4 py-3" data-month="bonus">
+        <span class="relative w-8 h-8 shrink-0 rounded-full grid place-items-center bg-ink text-white"><%- icon('gift', 'w-4 h-4') %></span>
+        <div class="flex-1">
+          <p class="font-semibold">Chakra bonus month</p>
+          <p class="text-[12px] text-ink-muted"><%= s.complete ? 'Added to your plan' : `Added after all ${s.months} months are paid` %></p>
+        </div>
+        <span class="pill pill-ink">Free <%= inr(s.bonus) %></span>
+      </li>
+    </ol>
+  </div>
+<% } %>

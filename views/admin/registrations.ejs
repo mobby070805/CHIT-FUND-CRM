@@ -1,0 +1,102 @@
+<%
+  const MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const link = (patch) => { const p = new URLSearchParams(Object.entries({ ...f, ...patch }).filter(([, v]) => v)).toString(); return '/admin/registrations' + (p ? '?' + p : ''); };
+  const more = f.year || f.month || f.date;
+%>
+<div class="max-w-[1240px]" data-live="registrations">
+  <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+    <div>
+      <h1 class="page-title">Registrations</h1>
+      <p class="text-ink-muted"><%= total %> registration<%= total === 1 ? '' : 's' %><%= f.q ? ` matching “${f.q}”` : '' %></p>
+    </div>
+    <div class="flex gap-2">
+      <button type="button" class="btn-ghost btn-sm" data-toggle="filters" aria-expanded="<%= more ? 'true' : 'false' %>">Filter by date<%- icon('right', 'w-4 h-4') %></button>
+      <a href="/admin/registrations?<%= qs %><%= qs ? '&' : '' %>format=csv" class="btn-ghost btn-sm"><%- icon('download', 'w-4 h-4') %>Export CSV</a>
+    </div>
+  </div>
+
+  <form id="filters" <%= more ? '' : 'hidden' %> class="card card-pad mb-3 grid gap-3 sm:grid-cols-3" action="/admin/registrations">
+    <input type="hidden" name="q" value="<%= f.q %>"><input type="hidden" name="status" value="<%= f.status %>">
+    <div>
+      <label class="label" for="year">Joined in year</label>
+      <select class="input" id="year" name="year" data-autosubmit>
+        <option value="">All years</option>
+        <% years.forEach(y => { %><option <%= f.year === y ? 'selected' : '' %>><%= y %></option><% }) %>
+      </select>
+    </div>
+    <div>
+      <label class="label" for="month">Joined in month</label>
+      <select class="input" id="month" name="month" data-autosubmit>
+        <option value="">All months</option>
+        <% MON.forEach((m, i) => { const v = String(i + 1).padStart(2, '0'); %><option value="<%= v %>" <%= f.month === v ? 'selected' : '' %>><%= m %></option><% }) %>
+      </select>
+    </div>
+    <div>
+      <label class="label" for="date">Joined on date</label>
+      <div class="flex gap-2"><input class="input" type="date" id="date" name="date" value="<%= f.date %>"><button class="btn-ink btn-sm">Apply</button></div>
+    </div>
+  </form>
+
+  <div class="flex items-center gap-3 mb-3">
+    <div class="seg bg-ink/5 overflow-x-auto [&>a]:px-4 [&>a]:whitespace-nowrap">
+      <% [['', 'All'], ['active', 'Active'], ['completed', 'Fully paid'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled']].forEach(([k, l]) => { %><a href="<%= link({ status: k }) %>" class="<%= f.status === k ? 'on' : '' %>"><%= l %></a><% }) %>
+    </div>
+    <% if (qs) { %><a href="/admin/registrations" class="text-[13px] font-semibold underline shrink-0">Clear</a><% } %>
+  </div>
+
+  <div class="md:rounded-card md:border md:border-line md:bg-surface md:overflow-hidden">
+  <% if (!rows.length) { %>
+    <div class="card md:border-0 p-10 text-center">
+      <div class="mx-auto mb-3 w-11 h-11 rounded-full bg-cream grid place-items-center text-ink-muted"><%- icon('users') %></div>
+      <p class="font-semibold">No registrations found</p>
+      <p class="text-ink-muted mb-4"><%= qs ? 'Try another search or clear the filters.' : 'Add the first one, or import your WordPress list.' %></p>
+      <a href="/admin/registrations/new" class="btn-ghost">New registration</a>
+      <a href="/admin/import" class="btn-ghost">Import CSV</a>
+    </div>
+  <% } else { %>
+  <div class="overflow-x-auto">
+    <table class="tbl tbl-stack">
+      <thead><tr><th>Customer</th><th>Registration</th><th>Plan</th><th>Months paid</th><th>Total value</th><th class="text-right">Actions</th></tr></thead>
+      <tbody>
+        <% rows.forEach(r => { const s = r.summary; const url = `/admin/registrations/${r.id}`; %>
+          <tr data-href="<%= url %>" class="cursor-pointer">
+            <td class="md:h-16"><%- include('../partials/person', { name: r.name, sub: phoneFmt(r.phone), href: url }) %></td>
+            <td data-label="Registration"><span><%= r.reg_no %><% if (r.email) { %><span class="hidden xl:block text-[12px] text-ink-muted"><%= r.email %></span><% } %></span></td>
+            <td data-label="Plan"><span><b class="font-semibold"><%= inr(r.monthly_amount) %></b> <span class="text-ink-muted">/ month</span></span></td>
+            <td data-label="Months paid">
+              <div class="w-32">
+                <div class="flex justify-between text-[12px] mb-1"><span class="font-semibold"><%= s.paid %> of <%= r.months %></span><% if (r.status === 'cancelled' || r.status === 'delivered') { %><span class="text-ink-muted"><%= r.status === 'delivered' ? 'Delivered' : 'Cancelled' %></span><% } else if (s.overdue) { %><span class="font-semibold text-danger"><%= s.overdue %> late</span><% } else if (s.complete) { %><span class="font-semibold text-green">Done</span><% } %></div>
+                <div class="h-1.5 rounded-full bg-cream overflow-hidden"><div class="h-full rounded-full bg-brand" style="width: <%= s.percent %>%"></div></div>
+              </div>
+            </td>
+            <td data-label="Total value" class="font-semibold"><%= inr(s.total) %></td>
+            <td data-label="Actions">
+              <div class="flex justify-end gap-1.5">
+                <a class="btn-icon" href="<%= waLink(r.phone, fillTpl(S.wa_slip, { name: r.name, reg_no: r.reg_no, link: `${appUrl}/slip/${r.reg_no}` })) %>" target="_blank" rel="noopener" title="Send slip on WhatsApp"><%- icon('whatsapp', 'w-4 h-4') %></a>
+                <a class="btn-icon" href="/slip/<%= r.reg_no %>?print=1" target="_blank" title="Print slip"><%- icon('printer', 'w-4 h-4') %></a>
+                <a class="btn-icon" href="/slip/<%= r.reg_no %>" target="_blank" title="Download PDF"><%- icon('download', 'w-4 h-4') %></a>
+                <a class="btn-icon" href="<%= url %>/edit" title="Edit"><%- icon('pencil', 'w-4 h-4') %></a>
+                <form method="post" action="<%= url %>/delete" data-confirm="Delete <%= r.reg_no %> (<%= r.name %>)? It will be hidden from all lists.">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <input type="hidden" name="back" value="/admin/registrations?<%= qs %>">
+                  <button class="btn-icon hover:text-danger" title="Delete"><%- icon('trash', 'w-4 h-4') %></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% if (pages > 1) { %>
+    <div class="flex items-center justify-between md:px-5 py-3 text-[13px]">
+      <span class="text-ink-muted">Page <%= page %> of <%= pages %></span>
+      <div class="flex gap-2">
+        <% if (page > 1) { %><a class="btn-ghost btn-sm" href="?<%= qs %><%= qs ? '&' : '' %>page=<%= page - 1 %>">Previous</a><% } %>
+        <% if (page < pages) { %><a class="btn-ghost btn-sm" href="?<%= qs %><%= qs ? '&' : '' %>page=<%= page + 1 %>">Next</a><% } %>
+      </div>
+    </div>
+  <% } %>
+  <% } %>
+  </div>
+</div>

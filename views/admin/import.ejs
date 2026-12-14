@@ -1,0 +1,142 @@
+<a href="/admin/settings" class="text-[13px] text-ink-muted inline-flex items-center gap-1 hover:text-ink"><%- icon('left', 'w-4 h-4') %>Settings</a>
+<h1 class="page-title mb-1">Import old customers</h1>
+
+<% if (typeof done !== 'undefined' && done) { %>
+  <div class="alert-green mb-4 max-w-4xl items-center">
+    <%- icon('check', 'w-[18px] h-[18px] shrink-0') %>
+    <span>Imported <b><%= done.imported %> registration<%= done.imported === 1 ? '' : 's' %></b><% if (done.skipped) { %>, skipped <%= done.skipped %> with errors<% } %>.</span>
+  </div>
+  <% if (done.logins.length) { %>
+    <div class="card max-w-4xl">
+      <div class="px-5 py-4 border-b border-line flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="card-title">Customer logins (<%= done.logins.length %>)</h2>
+          <p class="text-[13px] text-ink-muted">Each new customer got a random password. <b class="text-danger">Passwords are shown only on this page</b>: download the list or send them now.</p>
+        </div>
+        <a href="/admin/import/logins/<%= done.token %>" class="btn-primary btn-sm"><%- icon('download', 'w-4 h-4') %>Download logins (CSV)</a>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="tbl">
+          <thead><tr><th>Customer</th><th>Mobile (login)</th><th>Registration</th><th>Password</th><th></th></tr></thead>
+          <tbody>
+            <% done.logins.forEach(l => { %>
+              <tr>
+                <td class="font-semibold"><%= l.name %></td>
+                <td><%= phoneFmt(l.phone) %></td>
+                <td class="text-ink-muted"><%= l.reg_nos.join(', ') %></td>
+                <td><span class="font-display font-bold tracking-wider"><%= l.pw %></span></td>
+                <td>
+                  <div class="flex justify-end gap-2">
+                    <button type="button" class="btn-ghost btn-sm" data-copy="<%= l.pw %>"><%- icon('copy', 'w-4 h-4') %>Copy</button>
+                    <a href="<%= l.wa %>" target="_blank" rel="noopener" class="btn-ghost btn-sm"><%- icon('whatsapp', 'w-4 h-4') %>Send</a>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <p class="px-5 py-3 border-t border-line text-[13px] text-ink-muted">Customers log in with their mobile number and this password, then change it from Profile. To change a password yourself later, open the registration and use <b>Login password</b>.</p>
+    </div>
+  <% } else { %>
+    <p class="text-ink-muted">All these customers could already log in, so no new passwords were made.</p>
+  <% } %>
+  <div class="flex gap-2 mt-4">
+    <a href="/admin/registrations" class="btn-ink">Go to registrations</a>
+    <a href="/admin/import" class="btn-ghost">Import another file</a>
+  </div>
+
+<% } else if (!preview) { %>
+  <p class="text-ink-muted mb-5 max-w-4xl">Bring your existing customers into the website from a CSV file (Excel → Save As → CSV). Each customer gets a login with a random password, which you can send them on WhatsApp after the import.</p>
+
+  <form method="post" action="/admin/import" enctype="multipart/form-data" class="card card-pad max-w-4xl grid gap-4 md:grid-cols-2 items-end">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div>
+      <label class="label" for="season_id">Season</label>
+      <select class="input" id="season_id" name="season_id" required>
+        <% seasons.forEach(s => { %><option value="<%= s.id %>"><%= s.name %></option><% }) %>
+      </select>
+      <p class="hint">Rows without an end month use this season's last month.</p>
+    </div>
+    <div><label class="label" for="csv">CSV file</label><input class="input py-2" id="csv" name="csv" type="file" accept=".csv,text/csv" required></div>
+    <div class="md:col-span-2 flex flex-wrap gap-2"><button class="btn-primary"><%- icon('upload', 'w-4 h-4') %>Check file</button><span class="text-[13px] text-ink-muted self-center">Nothing is saved until you confirm on the next screen.</span></div>
+  </form>
+
+  <div class="card max-w-4xl mt-4">
+    <div class="px-5 py-4 border-b border-line flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="card-title">CSV format</h2>
+        <p class="text-[13px] text-ink-muted">The first row must be the column names below. Columns can be in any order. Registration numbers are made automatically, starting from <b class="text-ink"><%= String(S.reg_start || 1).padStart(4, '0') %></b>.</p>
+      </div>
+      <a href="/admin/import/sample.csv" class="btn-primary btn-sm"><%- icon('download', 'w-4 h-4') %>Download sample CSV</a>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="tbl">
+        <thead><tr><th>Column</th><th>Needed?</th><th>What to put</th><th>Example</th></tr></thead>
+        <tbody>
+          <% [
+            ['name', true, 'Customer full name', 'Kumar R'],
+            ['phone', true, '10-digit mobile number. This is their login.', '9876543210'],
+            ['scheme', true, 'Monthly amount in rupees', '500'],
+            ['start', true, 'First month of the plan', "OCT'26 or Oct 2026 or 2026-10"],
+            ['end', false, "Last month. Empty means the season's last month.", "SEP'27"],
+            ['months_paid', false, 'Months already paid (marked as paid)', '2'],
+            ['email', false, 'Email address', 'kumar@gmail.com'],
+            ['address', false, 'Delivery address', '12 Main Road'],
+            ['city', false, 'City', 'Sivakasi'],
+            ['pincode', false, '6-digit pincode', '626123'],
+            ['joined_on', false, 'Date they joined (YYYY-MM-DD)', '2026-10-03'],
+            ['remarks', false, 'Any note', '12 Month Scheme'],
+          ].forEach(([col, need, what, ex]) => { %>
+            <tr>
+              <td><code class="font-mono text-[13px] font-semibold"><%= col %></code></td>
+              <td><%- need ? '<span class="pill pill-danger">Required</span>' : '<span class="text-ink-muted text-[13px]">Optional</span>' %></td>
+              <td class="text-ink-soft"><%= what %></td>
+              <td class="text-ink-muted text-[13px]"><%= ex %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <div class="px-5 py-4 border-t border-line">
+      <p class="font-semibold mb-1.5 text-[13px]">How the file looks</p>
+      <pre class="text-[12px] bg-cream rounded-input p-3 overflow-x-auto">name,phone,email,address,city,pincode,scheme,start,end,months_paid,joined_on,remarks
+Kumar R,9876543210,kumar@gmail.com,12 Main Road,Sivakasi,626123,500,OCT'26,SEP'27,2,2026-10-03,12 Month Scheme
+Revathi S,9876501234,,5 Gandhi Street,Madurai,625001,1000,Nov 2026,Sep 2027,1,2026-11-05,
+Senthil Kumar,9123456780,,8 Bazaar Road,Virudhunagar,626001,300,2026-12,2027-09,0,2026-12-01,</pre>
+      <p class="hint">Other column names also work: mobile for phone, amount for scheme, paid for months_paid, and status like <code>2/10</code> (2 of 10 months paid).</p>
+    </div>
+  </div>
+<% } else { const ok = preview.filter(r => !r.errors.length).length; %>
+  <p class="text-ink-muted mb-4"><%= preview.length %> rows read for <b><%= season.name %></b>: <span class="text-green font-semibold"><%= ok %> ready</span><% if (preview.length - ok) { %>, <span class="text-danger font-semibold"><%= preview.length - ok %> will be skipped</span><% } %>. Showing the first 50.</p>
+  <div class="card mb-4">
+    <div class="overflow-x-auto">
+      <table class="tbl">
+        <thead><tr><th>Will get</th><th>Name</th><th>Phone</th><th>Scheme</th><th>Start – End</th><th>Paid</th><th>Check</th></tr></thead>
+        <tbody>
+          <% preview.slice(0, 50).forEach(r => { %>
+            <tr class="<%= r.errors.length ? 'bg-danger-soft/50' : '' %>">
+              <td><%= r.reg_no %></td>
+              <td><%= r.name %></td>
+              <td><%= r.phone %></td>
+              <td><%= r.amount ? inr(r.amount) : '' %></td>
+              <td><%= r.start_month ? shortLabel(r.start_month) : '?' %> – <%= r.end_month ? shortLabel(r.end_month) : '?' %></td>
+              <td><%= r.paid %>/<%= r.months || '?' %></td>
+              <td>
+                <% if (r.errors.length) { %><span class="text-danger text-[12px]"><%= r.errors.join('; ') %></span>
+                <% } else if (r.warnings.length) { %><span class="text-amber text-[12px]"><%= r.warnings.join('; ') %></span>
+                <% } else { %><span class="text-green"><%- icon('check', 'w-4 h-4') %></span><% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <form method="post" action="/admin/import/confirm" class="flex gap-2">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="token" value="<%= token %>">
+    <button class="btn-primary" <%= ok ? '' : 'disabled' %>>Import <%= ok %> registration<%= ok === 1 ? '' : 's' %></button>
+    <a href="/admin/import" class="btn-ghost">Choose another file</a>
+  </form>
+<% } %>

@@ -1,0 +1,6 @@
+<% if (flash) { %>
+<div class="<%= flash.type === 'error' ? 'alert-danger' : 'alert-green' %> mb-4" role="status">
+  <%- icon(flash.type === 'error' ? 'alert' : 'check', 'w-[18px] h-[18px] shrink-0 mt-px') %>
+  <span><%= flash.msg %></span>
+</div>
+<% } %>

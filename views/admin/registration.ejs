@@ -1,0 +1,192 @@
+<%- include('_sent') %>
+<% const back = `/admin/registrations/${chit.id}`; %>
+<div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+  <div>
+    <a href="/admin/registrations" class="text-[13px] text-ink-muted inline-flex items-center gap-1 hover:text-ink"><%- icon('left', 'w-4 h-4') %>Registrations</a>
+    <h1 class="page-title flex flex-wrap items-center gap-x-3 gap-y-1 mt-1"><%= cu.name %> <%- pill(chit.status) %></h1>
+    <p class="text-ink-muted"><%= chit.reg_no %> · <%= chit.season ? chit.season.name : '' %> · joined <%= fmtDate(chit.joined_on) %></p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="<%= back %>/edit" class="btn-ghost btn-sm"><%- icon('pencil', 'w-4 h-4') %>Edit</a>
+    <a href="/slip/<%= chit.reg_no %>?print=1" target="_blank" class="btn-ghost btn-sm"><%- icon('printer', 'w-4 h-4') %>Print slip</a>
+    <a href="<%= slipWa %>" target="_blank" rel="noopener" class="btn-ghost btn-sm"><%- icon('whatsapp', 'w-4 h-4') %>Send slip</a>
+  </div>
+</div>
+
+<div class="grid gap-4 lg:grid-cols-3 max-w-[1240px]">
+  <div class="lg:col-span-2 space-y-4">
+    <div class="rounded-card bg-ink text-white p-5 lg:p-6">
+      <div class="sm:flex sm:items-center sm:gap-8">
+        <div class="shrink-0 sm:w-[210px]"><%- include('../partials/wheel', { rows: s.rows, amount: chit.monthly_amount, bonus: s.bonus, won: s.complete, big: `${s.paid}/${s.months}`, small: 'months paid', size: 'w-[200px]', legend: false }) %></div>
+        <dl class="flex-1 grid grid-cols-2 gap-x-4 gap-y-5 mt-5 sm:mt-0 text-[12px] text-white/70">
+          <div><dt>Plan</dt><dd class="money text-white text-[22px]"><%= inr(chit.monthly_amount) %><span class="font-sans font-normal text-[13px] text-white/70 tracking-normal"> / month</span></dd></div>
+          <div><dt>Paid</dt><dd class="money text-white text-[22px]"><%= inr(s.paidAmount) %></dd></div>
+          <div><dt>Left to pay</dt><dd class="money text-white text-[22px]"><%= inr(s.pendingAmount) %></dd><% if (s.overdue) { %><dd class="text-danger-soft font-semibold"><%= s.overdue %> month<%= s.overdue > 1 ? 's' : '' %> late (<%= inr(s.overdueAmount) %>)</dd><% } %></div>
+          <div><dt>Total value</dt><dd class="money text-white text-[22px]"><%= inr(s.total) %></dd></div>
+        </dl>
+      </div>
+      <ul class="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-7 gap-1.5 mt-6">
+        <% const word = { paid: 'Paid', verifying: 'To check', overdue: 'Late', due: 'Due now', upcoming: 'Later' };
+           s.rows.forEach(r => { %>
+          <li data-month="<%= r.index %>" class="rounded-[10px] px-1 py-1.5 text-center <%= r.status === 'paid' ? 'bg-brand' : r.status === 'verifying' ? 'bg-amber-soft text-amber' : r.status === 'overdue' ? 'bg-danger-soft text-danger' : 'bg-white/10' %>" title="Due <%= fmtDate(r.due) %>">
+            <p class="text-[11px] font-semibold"><%= shortLabel(r.month) %></p>
+            <p class="text-[11px]"><%= word[r.status] %></p>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-line">
+        <h2 class="card-title">Payments</h2>
+        <% if (chit.status === 'active' && s.payable > 0) { %><button type="button" class="btn-primary btn-sm" data-toggle="record"><%- icon('plus', 'w-4 h-4') %>Record payment</button><% } %>
+      </div>
+      <form id="record" hidden method="post" action="<%= back %>/payments" enctype="multipart/form-data" class="p-5 border-b border-line bg-cream/50 grid gap-3 md:grid-cols-3">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div>
+          <label class="label" for="months">Months</label>
+          <select class="input" id="months" name="months">
+            <% for (let i = 1; i <= s.months - s.paid - s.verifying; i++) { %><option value="<%= i %>"><%= i %> month<%= i > 1 ? 's' : '' %> · <%= inr(i * chit.monthly_amount) %></option><% } %>
+          </select>
+        </div>
+        <fieldset>
+          <legend class="label">How was it paid?</legend>
+          <div class="grid grid-cols-3 gap-1.5">
+            <% [['cash', 'Cash'], ['upi', 'UPI'], ['other', 'Other']].forEach(([k, l], i) => { %><label class="choice py-2.5 text-[13.5px] cursor-pointer"><input type="radio" name="method" value="<%= k %>" class="sr-only" <%= i ? '' : 'checked' %>><%= l %></label><% }) %>
+          </div>
+        </fieldset>
+        <div><label class="label" for="utr">UTR / reference</label><input class="input" id="utr" name="utr" maxlength="40"></div>
+        <div class="md:col-span-2"><label class="label" for="note">Note</label><input class="input" id="note" name="note" maxlength="200" placeholder="e.g. paid at shop"></div>
+        <div><label class="label" for="shot">Screenshot (optional)</label><input class="input py-2" id="shot" type="file" name="screenshot" accept="image/*" data-compress></div>
+        <div class="md:col-span-3"><button class="btn-ink">Save as paid</button></div>
+      </form>
+      <% if (!payments.length) { %><p class="p-6 text-center text-ink-muted">No payments yet.</p><% } else { %>
+      <div class="overflow-x-auto">
+      <table class="tbl tbl-stack md:[&_td]:px-2 md:[&_th]:px-2">
+        <thead><tr><th>Date</th><th>Months</th><th>Amount</th><th>Method</th><th>UTR / note</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          <% payments.forEach(p => { %>
+            <tr>
+              <td data-label="Date"><%= fmtDateTime(p.created_at) %></td>
+              <td data-label="Months"><%= p.months_count %></td>
+              <td data-label="Amount" class="font-semibold"><%= inr(p.amount) %></td>
+              <td data-label="Method"><%= p.method.toUpperCase() %></td>
+              <td data-label="UTR / note" class="text-ink-muted"><%= [p.utr, p.note, p.reject_reason].filter(Boolean).join(' · ') %></td>
+              <td data-label="Status"><%- pill(p.status) %><% if (p.reviewer) { %> <span class="text-[12px] text-ink-muted">by <%= p.reviewer %></span><% } %></td>
+              <td data-label="">
+                <div class="flex justify-end gap-1.5 items-center">
+                  <% if (p.screenshot_path) { %><a class="btn-icon" href="/payments/<%= p.id %>/screenshot" target="_blank" data-zoom title="See screenshot"><%- icon('eye', 'w-4 h-4') %></a><% } %>
+                  <% if (p.status === 'approved' && p.method !== 'imported') { %><a class="btn-icon" href="/receipts/<%= p.id %>" target="_blank" title="Receipt"><%- icon('file', 'w-4 h-4') %></a><% } %>
+                  <% if (p.status === 'pending') { %>
+                    <form method="post" action="/admin/payments/<%= p.id %>/approve"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="<%= back %>"><button class="btn-primary btn-sm">Approve</button></form>
+                    <a class="btn-ghost btn-sm" href="/admin/verifications">Review</a>
+                  <% } %>
+                  <% if (p.status === 'approved') { %>
+                    <form method="post" action="/admin/payments/<%= p.id %>/undo" data-confirm="Cancel this payment of <%= inr(p.amount) %>? Its months become unpaid again.">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="<%= back %>">
+                      <button class="btn-icon hover:text-danger" title="Cancel payment"><%- icon('x', 'w-4 h-4') %></button>
+                    </form>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+      </div>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="space-y-4">
+    <div class="card card-pad">
+      <h2 class="card-title mb-3">Customer</h2>
+      <%- include('../partials/person', { name: cu.name, sub: phoneFmt(cu.phone), href: null }) %>
+      <% if (cu.email) { %><p class="text-ink-muted mt-3"><%= cu.email %></p><% } %>
+      <p class="mt-3 text-ink-soft"><%= cu.address || 'No address' %><%= cu.city ? ', ' + cu.city : '' %><%= cu.pincode ? ' – ' + cu.pincode : '' %></p>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <a class="btn-ghost btn-sm" href="<%= waLink(cu.phone, 'Hi ' + cu.name + ', ') %>" target="_blank" rel="noopener"><%- icon('whatsapp', 'w-4 h-4') %>WhatsApp</a>
+      </div>
+      <form method="post" action="/admin/customers/<%= cu.id %>/reset-password" class="mt-4 pt-4 border-t border-line" data-confirm="<%= cu.password_hash ? 'Change the password for ' + cu.name + '? Their old password stops working.' : 'Set a password for ' + cu.name + '?' %>">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="<%= back %>">
+        <label class="label" for="cu-pw">Login password</label>
+        <div class="flex gap-2">
+          <input class="input py-2" id="cu-pw" name="password" type="text" minlength="6" autocomplete="off" placeholder="Leave empty for a random one">
+          <button class="btn-ink btn-sm shrink-0"><%= cu.password_hash ? 'Change' : 'Set password' %></button>
+        </div>
+        <p class="hint"><%= cu.password_hash ? 'The customer can log in. ' : 'No password yet, so this customer cannot log in. ' %>You'll see the password next, with a button to send it on WhatsApp.</p>
+      </form>
+    </div>
+
+    <div class="card card-pad">
+      <h2 class="card-title mb-3">Chit details</h2>
+      <dl class="text-[13.5px] space-y-1.5">
+        <div class="flex justify-between"><dt class="text-ink-muted">Start</dt><dd class="font-medium"><%= shortLabel(chit.start_month) %></dd></div>
+        <div class="flex justify-between"><dt class="text-ink-muted">End</dt><dd class="font-medium"><%= shortLabel(chit.end_month) %></dd></div>
+        <div class="flex justify-between"><dt class="text-ink-muted">Months</dt><dd class="font-medium"><%= chit.months %> + 1 bonus</dd></div>
+        <div class="flex justify-between"><dt class="text-ink-muted">Bonus</dt><dd class="font-medium"><%= inr(chit.bonus_amount) %></dd></div>
+        <% if (s.next) { %><div class="flex justify-between"><dt class="text-ink-muted">Next due</dt><dd class="font-medium"><%= fmtDate(s.next.due) %></dd></div><% } %>
+        <% if (chit.reminded_at) { %><div class="flex justify-between"><dt class="text-ink-muted">Last reminded</dt><dd class="font-medium"><%= fmtDate(chit.reminded_at) %></dd></div><% } %>
+      </dl>
+      <% if (chit.remarks) { %><p class="mt-3 text-[13px] text-ink-soft bg-cream rounded-input p-2.5"><%= chit.remarks %></p><% } %>
+      <form method="post" action="<%= back %>/status" class="flex gap-2 mt-4">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <select name="status" class="input py-1.5">
+          <% ['active', 'completed', 'delivered', 'cancelled'].forEach(st => { %><option value="<%= st %>" <%= chit.status === st ? 'selected' : '' %>><%= st[0].toUpperCase() + st.slice(1) %></option><% }) %>
+        </select>
+        <button class="btn-ink btn-sm">Update</button>
+      </form>
+    </div>
+
+    <% const stage = chit.status === 'delivered' ? 'delivered' : chit.delivery_stage; const canShip = s.complete || chit.status === 'delivered'; %>
+    <div class="card card-pad">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 class="card-title">Delivery</h2>
+        <%- stage ? pill(stage) : canShip ? pill('ready') : '<span class="text-[12px] text-ink-muted">After full payment</span>' %>
+      </div>
+      <% if (!canShip) { %>
+        <p class="text-[13px] text-ink-muted"><%= s.months - s.paid %> month<%= s.months - s.paid === 1 ? '' : 's' %> still to pay before this can be packed.</p>
+      <% } else { %>
+        <% if (!cu.address) { %><p class="text-[13px] text-amber mb-2">No delivery address yet. Add it with Edit or ask the customer.</p><% } %>
+        <form method="post" action="<%= back %>/delivery" class="space-y-2.5">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <select name="stage" class="input py-1.5" aria-label="Delivery stage">
+            <% [['', 'Not started'], ['packed', 'Packed'], ['shipped', 'Shipped'], ['delivered', 'Delivered']].forEach(([k, l]) => { %><option value="<%= k %>" <%= (stage || '') === k ? 'selected' : '' %>><%= l %></option><% }) %>
+          </select>
+          <input name="note" class="input py-1.5" maxlength="200" placeholder="Note, e.g. transport name or LR no." value="<%= chit.delivery_note || '' %>" aria-label="Delivery note">
+          <div class="flex flex-wrap gap-2">
+            <button class="btn-ink btn-sm">Save</button>
+            <% if (deliveryWa) { %><a href="<%= deliveryWa %>" target="_blank" rel="noopener" class="btn-ghost btn-sm"><%- icon('whatsapp', 'w-4 h-4') %>Tell customer</a><% } %>
+          </div>
+        </form>
+        <% if (chit.delivery_at) { %><p class="hint">Updated <%= fmtDateTime(chit.delivery_at) %></p><% } %>
+      <% } %>
+    </div>
+
+    <% if (reminders.length) { %>
+      <div class="card card-pad">
+        <div class="flex items-center justify-between mb-2"><h2 class="card-title">Reminders</h2><a href="/admin/reminders" class="text-[13px] font-semibold text-brand-hover">Log</a></div>
+        <% reminders.forEach(r => { %>
+          <div class="flex justify-between gap-3 py-1.5 text-[13px]">
+            <span><%= r.channel === 'email' ? 'Email' : 'WhatsApp' %><span class="text-ink-muted"><%= r.month ? ' · ' + shortLabel(r.month) : '' %><%= r.ok ? '' : ' · failed' %></span></span>
+            <span class="text-ink-muted"><%= fmtDate(r.sent_at) %></span>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+
+    <% if (others.length) { %>
+      <div class="card card-pad">
+        <h2 class="card-title mb-2">Other chits</h2>
+        <% others.forEach(o => { %>
+          <a href="/admin/registrations/<%= o.id %>" class="flex justify-between py-1.5 text-[13.5px]"><span class="text-brand-hover font-medium"><%= o.reg_no %></span><span><%= inr(o.monthly_amount) %> × <%= o.months %> <%- pill(o.status) %></span></a>
+        <% }) %>
+      </div>
+    <% } %>
+
+    <form method="post" action="<%= back %>/delete" data-confirm="Delete <%= chit.reg_no %>? It will be hidden from all lists.">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn-danger btn-sm"><%- icon('trash', 'w-4 h-4') %>Delete registration</button>
+    </form>
+  </div>
+</div>

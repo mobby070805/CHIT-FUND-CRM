@@ -1,0 +1,53 @@
+<% const err = (k) => e[k] ? `<p class="field-error">${e[k]}</p>` : ''; const val = (k) => v[k] ?? ''; %>
+<a href="<%= mode === 'edit' ? '/admin/registrations/' + chit.id : '/admin/registrations' %>" class="text-[13px] text-ink-muted inline-flex items-center gap-1 hover:text-ink"><%- icon('left', 'w-4 h-4') %>Back</a>
+<h1 class="page-title mb-5"><%= title %></h1>
+
+<form method="post" class="max-w-3xl space-y-4" novalidate data-total>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="card card-pad grid gap-4 md:grid-cols-2">
+    <h2 class="card-title md:col-span-2">Customer</h2>
+    <% if (mode === 'new') { %><p class="md:col-span-2 hint -mt-2">If this mobile number is already registered, the new chit is added to that customer and the fields below are ignored.</p><% } %>
+    <div><label class="label" for="phone">Mobile number</label><input class="input" id="phone" name="phone" value="<%= val('phone') %>" inputmode="numeric" maxlength="14" required><%- err('phone') %></div>
+    <div><label class="label" for="name">Name</label><input class="input" id="name" name="name" value="<%= val('name') %>" required><%- err('name') %></div>
+    <div><label class="label" for="email">Email</label><input class="input" id="email" name="email" type="email" value="<%= val('email') %>"><%- err('email') %></div>
+    <div><label class="label" for="city">City</label><input class="input" id="city" name="city" value="<%= val('city') %>"></div>
+    <div class="md:col-span-2"><label class="label" for="address">Address</label><textarea class="input" id="address" name="address" rows="2"><%= val('address') %></textarea></div>
+    <div><label class="label" for="pincode">Pincode</label><input class="input" id="pincode" name="pincode" value="<%= val('pincode') %>" maxlength="6" inputmode="numeric"></div>
+  </div>
+
+  <div class="card card-pad grid gap-4 md:grid-cols-2">
+    <h2 class="card-title md:col-span-2">Chit</h2>
+    <div>
+      <label class="label" for="season_id">Season</label>
+      <select class="input" id="season_id" name="season_id">
+        <% seasons.forEach(s => { %><option value="<%= s.id %>" <%= Number(v.season_id) === s.id ? 'selected' : '' %>><%= s.name %> (ends <%= shortLabel(s.end_month) %>)</option><% }) %>
+      </select>
+      <% if (!seasons.length) { %><p class="field-error">Create a season first in Seasons & plans.</p><% } %>
+      <%- err('season_id') %>
+    </div>
+    <div>
+      <label class="label" for="amount">Monthly amount (₹)</label>
+      <input class="input" id="amount" name="amount" value="<%= val('amount') %>" inputmode="numeric" list="amount-list" required>
+      <datalist id="amount-list"><% Object.values(amounts).flat().filter((a, i, arr) => arr.indexOf(a) === i).forEach(a => { %><option value="<%= a %>"><% }) %></datalist>
+      <div class="flex flex-wrap gap-1.5 mt-2"><% Object.values(amounts).flat().filter((a, i, arr) => arr.indexOf(a) === i).forEach(a => { %><button type="button" class="pill pill-muted py-1 border border-line hover:bg-brand-soft hover:text-brand-hover" data-fill="amount" data-value="<%= a %>"><%= inr(a) %></button><% }) %></div>
+      <%- err('amount') %>
+    </div>
+    <div><label class="label" for="start_month">Start month</label><input class="input" id="start_month" name="start_month" type="month" value="<%= val('start_month') %>" required><%- err('start_month') %></div>
+    <div><label class="label" for="months">Number of months</label><input class="input" id="months" name="months" value="<%= val('months') %>" inputmode="numeric" required><p class="hint">Usually start month to the season's last month. Bonus = 1 month's amount.</p><%- err('months') %></div>
+    <div><label class="label" for="joined_on">Joined on</label><input class="input" id="joined_on" name="joined_on" type="date" value="<%= val('joined_on') %>" required><%- err('joined_on') %></div>
+    <% if (mode === 'edit') { %>
+      <div>
+        <label class="label" for="status">Status</label>
+        <select class="input" id="status" name="status">
+          <% ['active', 'completed', 'delivered', 'cancelled'].forEach(st => { %><option value="<%= st %>" <%= v.status === st ? 'selected' : '' %>><%= st[0].toUpperCase() + st.slice(1) %></option><% }) %>
+        </select>
+      </div>
+    <% } %>
+    <div class="md:col-span-2"><label class="label" for="remarks">Remarks (shown on the billing slip)</label><input class="input" id="remarks" name="remarks" value="<%= val('remarks') %>" maxlength="300"></div>
+  </div>
+  <p class="rounded-card bg-ink text-white px-5 py-4 flex flex-wrap items-baseline justify-between gap-2" data-total-out hidden></p>
+  <div class="flex gap-2">
+    <button class="btn-primary"><%= mode === 'edit' ? 'Save changes' : 'Create registration' %></button>
+    <a href="<%= mode === 'edit' ? '/admin/registrations/' + chit.id : '/admin/registrations' %>" class="btn-ghost">Cancel</a>
+  </div>
+</form>

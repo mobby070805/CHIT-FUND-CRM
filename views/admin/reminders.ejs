@@ -1,0 +1,58 @@
+<%
+  const KIND = { before3: '3 days before', due: 'On due date', after2: '2 days late', manual: 'Overdue (manual)' };
+%>
+<div class="max-w-[1240px]">
+  <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+    <div>
+      <h1 class="page-title">Reminder log</h1>
+      <p class="text-ink-muted">Emails go out automatically 3 days before, on the due date and 2 days after. WhatsApp reminders are the ones sent from the Overdue page.</p>
+    </div>
+    <a href="/admin/overdue" class="btn-ghost btn-sm"><%- icon('alert', 'w-4 h-4') %>Overdue list</a>
+  </div>
+
+  <% if (!smtp) { %>
+    <div class="alert-amber mb-4"><%- icon('alert', 'w-[18px] h-[18px] shrink-0 mt-px') %><span>Automatic email reminders are off because email (SMTP) is not set up on the server. See the README for the SMTP settings.</span></div>
+  <% } %>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+    <div class="card card-pad"><p class="text-[13px] text-ink-muted">Last 7 days</p><p class="money text-[24px]"><%= stats.total %></p></div>
+    <div class="card card-pad"><p class="text-[13px] text-ink-muted">Emails sent</p><p class="money text-[24px]"><%= stats.email %></p></div>
+    <div class="card card-pad"><p class="text-[13px] text-ink-muted">WhatsApp</p><p class="money text-[24px]"><%= stats.wa %></p></div>
+    <div class="card card-pad"><p class="text-[13px] text-ink-muted">Emails failed</p><p class="money text-[24px] <%= stats.failed ? 'text-danger' : '' %>"><%= stats.failed %></p></div>
+  </div>
+
+  <div class="card">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-line">
+      <div class="seg bg-ink/5 [&>a]:px-4">
+        <% [['', 'All'], ['email', 'Email'], ['whatsapp', 'WhatsApp']].forEach(([k, l]) => { %><a href="/admin/reminders<%= k ? '?channel=' + k : '' %>" class="<%= channel === k ? 'on' : '' %>"><%= l %></a><% }) %>
+      </div>
+      <span class="text-[12px] text-ink-muted">Latest 300</span>
+    </div>
+    <% if (!rows.length) { %>
+      <div class="p-10 text-center">
+        <div class="mx-auto mb-3 w-11 h-11 rounded-full bg-cream grid place-items-center text-ink-muted"><%- icon('bell') %></div>
+        <p class="font-semibold">No reminders yet</p>
+        <p class="text-ink-muted">They will be listed here as they go out.</p>
+      </div>
+    <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="tbl tbl-stack">
+        <thead><tr><th>Sent</th><th>Customer</th><th>Registration</th><th>Channel</th><th>Reminder</th><th>Month</th><th>Result</th></tr></thead>
+        <tbody>
+          <% rows.forEach(r => { %>
+            <tr>
+              <td data-label="Sent"><%= fmtDateTime(r.sent_at) %></td>
+              <td data-label="Customer"><p class="font-medium"><%= r.name %></p><p class="text-[12px] text-ink-muted"><%= r.channel === 'email' ? r.email : phoneFmt(r.phone) %></p></td>
+              <td data-label="Registration"><a class="text-brand-hover font-medium" <%- r.deleted_at ? '' : `href="/admin/registrations/${r.chit_id}"` %>><%= r.reg_no %></a><%= r.deleted_at ? ' (deleted)' : '' %></td>
+              <td data-label="Channel"><span class="inline-flex items-center gap-1.5"><%- icon(r.channel === 'email' ? 'file' : 'whatsapp', 'w-4 h-4 text-ink-muted') %><%= r.channel === 'email' ? 'Email' : 'WhatsApp' %></span></td>
+              <td data-label="Reminder"><%= KIND[r.kind] || r.kind %><%= r.admin_name ? ' · ' + r.admin_name : '' %></td>
+              <td data-label="Month"><%= r.month ? shortLabel(r.month) : '—' %></td>
+              <td data-label="Result"><%- r.ok ? (r.channel === 'email' ? pill('approved', 'Sent') : pill('upcoming', 'Opened')) : pill('rejected', 'Failed') %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+  </div>
+</div>

@@ -1,0 +1,55 @@
+<%- include('../partials/head') %>
+<body class="bg-cream print:bg-white" <%= autoprint ? 'data-autoprint' : '' %>>
+<%- include('_header') %>
+
+  <div class="grid grid-cols-1 sm:grid-cols-[1.4fr_1fr] print:grid-cols-[1.4fr_1fr] gap-3 sm:gap-5 mt-4 sm:mt-5">
+    <div class="rounded-lg border border-[#ddd] p-4 self-start">
+      <p class="font-semibold text-[14px] mb-2">Customer</p>
+      <p class="text-[12px] text-[#777]">Name</p>
+      <p class="font-bold text-[16px] text-[#111] mb-2"><%= cu.name %></p>
+      <p class="text-[12px] text-[#777]">Address</p>
+      <p class="text-[14px] sm:text-[15px] text-[#222] mb-2 break-words"><%= [cu.address, cu.city].filter(Boolean).join(', ') %><%= cu.pincode ? ' - ' + cu.pincode : '' %></p>
+      <p class="text-[12px] text-[#777]">Contact</p>
+      <p class="text-[15px] text-[#222]"><%= phoneFmt(cu.phone) %></p>
+    </div>
+    <div class="rounded-lg border border-[#ddd] p-4">
+      <p class="font-semibold text-[14px] mb-2">Chit Details</p>
+      <table class="w-full text-[13px] border-collapse">
+        <% [['Registration No', chit.reg_no, true], ['Scheme', inr(chit.monthly_amount), true], ['Year', chit.joined_on.slice(0, 4)], ['Start', shortLabel(chit.start_month)], ['End', shortLabel(chit.end_month)], ['Remarks', chit.remarks || '']].forEach(([k, val, bold]) => { %>
+          <tr><td class="border border-[#e2e2e2] px-2.5 py-2 text-[#666] w-[38%]"><%= k %></td><td class="border border-[#e2e2e2] px-2.5 py-2 text-[#111] break-words <%= bold ? 'font-bold' : '' %>"><%= val %></td></tr>
+        <% }) %>
+      </table>
+    </div>
+  </div>
+
+  <p class="font-semibold text-[14px] mt-6 mb-2">Monthly Payment Status</p>
+  <div class="grid grid-cols-4 min-[400px]:grid-cols-5 sm:grid-cols-9 print:grid-cols-9 gap-1.5">
+    <% s.rows.forEach(r => { const paid = r.status === 'paid'; %>
+      <div class="rounded-md border <%= paid ? 'border-green' : 'border-[#ddd]' %> text-center">
+        <p class="text-[10.5px] font-bold text-[#444] py-1.5 border-b border-[#eee]"><%= shortLabel(r.month) %></p>
+        <p class="py-1.5 font-bold <%= paid ? 'text-green' : 'text-[#555]' %>"><%= paid ? 'Y' : '-' %></p>
+      </div>
+    <% }) %>
+  </div>
+
+  <div class="flex flex-wrap justify-between gap-x-4 gap-y-1 rounded-md border border-[#ddd] px-4 py-3 mt-4 font-bold text-[14px] text-[#111]">
+    <span>Bonus: <%= inr2(s.bonus) %></span><span>Total: <%= inr2(s.total) %></span>
+  </div>
+
+  <div class="rounded-lg border-2 border-chakra p-3 sm:p-4 mt-4">
+    <p class="font-semibold text-chakra text-[15px] mb-3">Chit Summary</p>
+    <table class="w-full text-[13.5px] border-collapse">
+      <% [['Total Months', `${s.months} + 1 Bonus`], ['Paid Months', s.paid], ['Pending Months', s.pendingMonths], ['Bonus', inr2(s.bonus)]].forEach(([k, val]) => { %>
+        <tr><td class="border border-[#e2e2e2] px-2.5 py-2 text-[#666]"><%= k %></td><td class="border border-[#e2e2e2] px-2.5 py-2 text-right font-bold text-[#111]"><%= val %></td></tr>
+      <% }) %>
+      <tr><td class="border border-[#e2e2e2] px-2.5 py-2.5 text-[#666]">Grand Total</td><td class="border border-[#e2e2e2] px-2.5 py-2.5 text-right font-bold text-chakra text-[17px]"><%= inr2(s.total) %></td></tr>
+    </table>
+  </div>
+
+  <div class="flex flex-col sm:flex-row print:flex-row justify-between gap-1 sm:gap-4 text-[12px] text-[#777] border-t border-dashed border-[#ddd] mt-6 pt-3">
+    <span><%= S.slip_footer %></span><span class="sm:shrink-0 print:shrink-0">Generated: <%= fmtDateTime(generated) %></span>
+  </div>
+</div>
+<script src="/static/app.js?v=<%= assetV %>" defer></script>
+</body>
+</html>

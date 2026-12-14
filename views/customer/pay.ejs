@@ -1,0 +1,89 @@
+<%
+  const num = (n) => `<span class="w-6 h-6 shrink-0 rounded-full bg-ink text-white grid place-items-center text-[12px] font-sans font-semibold tracking-normal">${n}</span>`;
+%>
+<h1 class="page-title mb-3 lg:mb-5">Pay installment</h1>
+<% if (error) { %><div class="alert-danger mb-3"><%- icon('alert', 'w-[18px] h-[18px] shrink-0 mt-px') %><span><%= error %></span></div><% } %>
+
+<% if (chits.length > 1) { %>
+  <div class="seg mb-3 overflow-x-auto [&>a]:whitespace-nowrap [&>a]:px-3 bg-ink/5">
+    <% chits.forEach(x => { %><a href="/pay?chit=<%= x.id %>" class="<%= x.id === chit.id ? 'on' : '' %>"><%= inr(x.monthly_amount) %> · <%= x.reg_no.slice(-5) %></a><% }) %>
+  </div>
+<% } %>
+
+<% if (s.payable < 1) { %>
+  <div class="narrow card card-pad text-center">
+    <div class="mx-auto mb-3 w-11 h-11 rounded-full bg-green-soft grid place-items-center text-green"><%- icon(s.complete ? 'check' : 'clock') %></div>
+    <h2 class="card-title mb-1"><%= s.complete ? 'All months paid' : 'Payment awaiting verification' %></h2>
+    <p class="text-ink-muted mb-5"><%= s.complete ? 'Your bonus month is added. Thank you!' : 'We are checking your last payment. You can pay the next month once it is confirmed.' %></p>
+    <a href="/schedule?chit=<%= chit.id %>" class="btn-ghost">View schedule</a>
+  </div>
+<% } else { %>
+<div class="lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start">
+  <div>
+    <div class="card card-pad mb-3" data-live="months">
+      <h2 class="card-title flex items-center gap-2.5"><%- num(1) %>Choose how many months</h2>
+      <div class="grid grid-cols-3 gap-2 mt-3">
+        <% for (let i = 1; i <= 3; i++) { %>
+          <% if (i <= s.payable) { %>
+            <a href="/pay?chit=<%= chit.id %>&n=<%= i %>" data-swap class="choice py-2.5" <%- i === n ? 'aria-current="true"' : '' %>><span class="block text-[14px]"><%= i %> month<%= i > 1 ? 's' : '' %></span><span class="block text-[12px] font-normal"><%= inr(i * chit.monthly_amount) %></span></a>
+          <% } else { %>
+            <span class="rounded-input border border-line py-2.5 text-center text-ink-faint"><span class="block text-[14px] font-semibold"><%= i %> months</span><span class="block text-[12px]">Not available</span></span>
+          <% } %>
+        <% } %>
+      </div>
+      <% if (s.next) { const lastIdx = s.next.index + n - 1; const lastMonth = s.rows[lastIdx - 1].month; const left = s.pendingMonths - s.verifying - n; %>
+        <div class="flex items-center justify-between gap-3 mt-4">
+          <p class="text-[13px] text-ink-soft">For <b class="text-ink"><%= n > 1 ? shortLabel(s.next.month) + ' – ' + shortLabel(lastMonth) : longLabel(s.next.month) %></b><br><span class="text-ink-muted"><%= left ? `${left} month${left > 1 ? 's' : ''} left after this` : 'This finishes your plan' %></span></p>
+          <%- pill(s.next.status === 'overdue' ? 'overdue' : 'due', (s.next.status === 'overdue' ? 'Was due ' : 'Due ') + fmtDate(s.next.due).slice(0, 6)) %>
+        </div>
+      <% } %>
+    </div>
+
+    <div class="card card-pad mb-3">
+      <h2 class="card-title flex items-center gap-2.5"><%- num(2) %><span data-live="amount">Pay <%= inr(amount) %> by UPI</span></h2>
+      <% if (!S.upi_id && !S.qr_path) { %>
+        <p class="text-ink-muted mt-2">UPI details are not set up yet. Please <a class="underline" href="<%= waBusiness('Hi, how do I pay my Diwali Fund installment?') %>">chat with us on WhatsApp</a>.</p>
+      <% } else { %>
+        <% if (upiLink) { %>
+          <div data-live="upi" class="md:hidden mt-3"><a href="<%= upiLink %>" class="btn-ink btn-block py-3">Pay <%= inr(amount) %> with UPI app</a></div>
+          <p class="text-[12px] text-ink-muted text-center mt-1.5 md:hidden">Opens GPay, PhonePe, Paytm or any UPI app with the amount filled in.</p>
+        <% } %>
+        <% if (S.qr_path) { %>
+          <div class="mt-4 text-center">
+            <p class="text-[13px] text-ink-muted mb-2"><span class="md:hidden">Or pay from another phone: scan this QR.</span><span class="hidden md:inline">Scan this QR with any UPI app.</span></p>
+            <img src="/media/qr" alt="UPI QR code" class="w-full max-w-[224px] aspect-square mx-auto object-contain rounded-input border border-line bg-white p-2">
+            <a href="/media/qr?download=1" class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft underline mt-2 py-1"><%- icon('download', 'w-4 h-4') %>Save QR to gallery</a>
+            <p class="text-[12px] text-ink-muted md:hidden">In your UPI app, tap Scan → pick the QR from gallery.</p>
+          </div>
+        <% } %>
+        <% if (S.upi_id) { %>
+          <div class="flex items-center justify-between gap-2 rounded-input bg-cream px-3 py-2 mt-3">
+            <div class="min-w-0"><p class="text-[11px] text-ink-muted truncate">UPI ID · <%= S.payee_name %></p><p class="font-semibold truncate"><%= S.upi_id %></p></div>
+            <button type="button" class="btn-ghost btn-sm shrink-0" data-copy="<%= S.upi_id %>"><%- icon('copy', 'w-4 h-4') %>Copy</button>
+          </div>
+        <% } %>
+        <p class="text-[12px] text-ink-muted mt-3">Add <b class="text-ink"><%= chit.reg_no %></b> in the payment note if your app allows.</p>
+      <% } %>
+    </div>
+  </div>
+
+  <form method="post" action="/pay" enctype="multipart/form-data" class="card card-pad mb-3 lg:sticky lg:top-20" data-busy="Uploading…">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="chit_id" value="<%= chit.id %>">
+    <h2 class="card-title flex items-center gap-2.5"><%- num(3) %>Upload the payment screenshot</h2>
+    <p class="text-[13px] text-ink-muted mt-1 mb-3">We check it and mark your month paid, usually the same day.</p>
+    <label data-drop class="block rounded-input border-2 border-dashed border-line-strong p-6 text-center cursor-pointer transition hover:bg-cream active:bg-cream focus-within:border-ink">
+      <span class="inline-flex items-center gap-2 font-semibold text-ink-soft" data-file-label><%- icon('upload') %>Choose screenshot</span>
+      <span class="block text-[12px] text-ink-muted mt-1" data-file-hint>JPG or PNG<span class="hidden lg:inline">, or drop it here</span></span>
+      <input type="file" name="screenshot" accept="image/jpeg,image/png,image/webp" required class="sr-only" data-compress data-preview="shot-preview">
+      <img id="shot-preview" alt="" hidden class="mt-3 max-h-64 mx-auto rounded-input">
+    </label>
+    <label class="label mt-4" for="utr">UPI transaction ID / UTR <span class="text-ink-muted">(optional)</span></label>
+    <input class="input" id="utr" name="utr" maxlength="40" placeholder="12-digit number, e.g. 412345678901" inputmode="numeric" autocomplete="off">
+    <div data-live="submit">
+      <input type="hidden" name="months" value="<%= n %>">
+      <button class="btn-primary btn-block py-3 mt-4">Submit payment of <%= inr(amount) %></button>
+    </div>
+  </form>
+</div>
+<% } %>

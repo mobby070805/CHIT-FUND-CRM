@@ -1,0 +1,37 @@
+<%- include('../partials/head') %>
+<body class="bg-cream print:bg-white" <%= autoprint ? 'data-autoprint' : '' %>>
+<%- include('_header') %>
+  <div class="flex flex-wrap items-end justify-between gap-3 mt-5 sm:mt-6">
+    <div>
+      <p class="text-[12px] text-[#777]">Payment receipt</p>
+      <p class="font-display font-bold text-[22px] text-[#111]">No. R<%= String(p.id).padStart(5, '0') %></p>
+    </div>
+    <div class="text-right">
+      <p class="text-[12px] text-[#777]">Amount received</p>
+      <p class="font-display font-bold text-[24px] sm:text-[28px] text-chakra"><%= inr2(p.amount) %></p>
+    </div>
+  </div>
+
+  <table class="w-full text-[13px] sm:text-[13.5px] border-collapse mt-5 table-fixed">
+    <% [
+      ['Received from', cu.name],
+      ['Contact', phoneFmt(cu.phone)],
+      ['Registration No', chit.reg_no],
+      ['Scheme', `${inr(chit.monthly_amount)} × ${chit.months} months`],
+      ['For', p.months_count > 1 ? `${longLabel(fromMonth)} – ${longLabel(toMonth)} (${p.months_count} months)` : `${longLabel(fromMonth)} (Month ${before + 1} of ${chit.months})`],
+      ['Paid on', fmtDateTime(p.reviewed_at || p.created_at)],
+      ['Method', p.method.toUpperCase() + (p.utr ? ` · UTR ${p.utr}` : '')],
+      ['Paid so far', `${chit.summary.paid} of ${chit.months} months · ${inr2(chit.summary.paidAmount)}`],
+      ['Pending', `${chit.summary.pendingMonths} months · ${inr2(chit.summary.pendingAmount)}`],
+    ].forEach(([k, val]) => { %>
+      <tr><td class="border border-[#e2e2e2] px-2.5 sm:px-3 py-2 text-[#666] w-[34%] align-top"><%= k %></td><td class="border border-[#e2e2e2] px-2.5 sm:px-3 py-2 font-semibold text-[#111] break-words"><%= val %></td></tr>
+    <% }) %>
+  </table>
+
+  <div class="flex justify-between gap-4 text-[12px] text-[#777] border-t border-dashed border-[#ddd] mt-6 pt-3">
+    <span>This is a computer generated receipt and does not require signature.</span>
+  </div>
+</div>
+<script src="/static/app.js?v=<%= assetV %>" defer></script>
+</body>
+</html>

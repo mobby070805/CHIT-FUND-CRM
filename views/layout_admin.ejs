@@ -1,0 +1,78 @@
+<%- include('partials/head') %>
+<%
+  const groups = [
+    ['Daily work', [
+      { key: 'dashboard', href: '/admin', label: 'Dashboard', ic: 'dashboard' },
+      { key: 'verifications', href: '/admin/verifications', label: 'Verifications', ic: 'shield', badge: pendingCount },
+      { key: 'registrations', href: '/admin/registrations', label: 'Registrations', ic: 'users' },
+      { key: 'overdue', href: '/admin/overdue', label: 'Overdue', ic: 'alert' },
+      { key: 'dispatch', href: '/admin/dispatch', label: 'Dispatch', ic: 'truck' },
+    ]],
+    ['Records', [
+      { key: 'collections', href: '/admin/collections', label: 'Collections', ic: 'wallet' },
+      { key: 'reminders', href: '/admin/reminders', label: 'Reminder log', ic: 'bell' },
+    ]],
+    ['Setup', [
+      { key: 'seasons', href: '/admin/seasons', label: 'Seasons & plans', ic: 'calendar' },
+      { key: 'settings', href: '/admin/settings', label: 'Settings', ic: 'settings' },
+    ]],
+  ];
+  const quick = [['dashboard', '/admin', 'Home', 'dashboard'], ['verifications', '/admin/verifications', 'Verify', 'shield'], ['registrations', '/admin/registrations', 'People', 'users'], ['overdue', '/admin/overdue', 'Overdue', 'alert']];
+%>
+<% const menu = () => groups.map(([title, items]) => `
+    <p class="text-[12px] text-ink-muted px-3.5 pt-3 pb-1">${title}</p>
+    ${items.map(i => `
+    <a href="${i.href}" class="nav-item ${nav === i.key ? 'active' : ''}" ${nav === i.key ? 'aria-current="page"' : ''}>
+      ${icon(i.ic)}<span class="flex-1">${i.label}</span>
+      ${i.badge === undefined ? '' : `<span data-pending ${i.badge ? '' : 'hidden'} class="pill ${nav === i.key ? 'bg-white text-ink' : 'bg-brand text-white'}">${i.badge}</span>`}
+    </a>`).join('')}`).join(''); %>
+<body class="min-h-screen">
+<div class="flex min-h-screen">
+  <aside class="hidden md:flex w-[248px] shrink-0 flex-col bg-cream border-r border-line px-3 py-4 sticky top-0 h-screen overflow-y-auto">
+    <div class="px-2"><%- include('partials/brand') %></div>
+    <nav class="space-y-0.5 flex-1 mt-2"><%- menu() %></nav>
+    <div class="border-t border-line pt-3 mt-3 px-2 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <p class="font-semibold text-[13px] truncate"><%= admin.name %></p>
+        <p class="text-[12px] text-ink-muted truncate"><%= admin.email %></p>
+      </div>
+      <form method="post" action="/admin/logout">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn-icon" title="Log out" aria-label="Log out"><%- icon('logout', 'w-4 h-4') %></button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="h-16 sticky top-0 z-20 bg-cream/95 backdrop-blur border-b border-line px-4 md:px-6 flex items-center gap-3">
+      <form action="/admin/registrations" class="flex-1 max-w-xl relative">
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted"><%- icon('search', 'w-4 h-4') %></span>
+        <input name="q" class="input pl-10 py-2 rounded-full" data-search aria-label="Search customers" placeholder="Search name, phone or registration no" value="<%= typeof f !== 'undefined' && f.q ? f.q : '' %>">
+      </form>
+      <a href="/admin/registrations/new" class="btn-ink btn-sm shrink-0" aria-label="New registration"><%- icon('plus', 'w-4 h-4') %><span class="hidden sm:inline">New registration</span></a>
+      <details data-bell="<%= csrf %>" class="sm:relative shrink-0 sm:ml-auto"><%- include('partials/bell') %></details>
+    </header>
+    <nav id="mnav" hidden class="md:hidden fixed inset-x-0 bottom-[60px] z-30 max-h-[75vh] overflow-y-auto bg-cream border-t border-line rounded-t-[20px] shadow-soft p-3 pb-4">
+      <%- menu() %>
+      <form method="post" action="/admin/logout" class="px-3.5 pt-4">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="flex items-center gap-3 text-[14px] font-semibold text-danger"><%- icon('logout') %>Log out</button>
+      </form>
+    </nav>
+    <main class="flex-1 p-4 pb-24 md:p-6">
+      <%- include('partials/flash') %>
+      <%- body %>
+    </main>
+  </div>
+</div>
+<nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-line grid grid-cols-5 pb-[env(safe-area-inset-bottom)]">
+  <% quick.forEach(([k, href, label, ic]) => { const on = nav === k; %>
+    <a href="<%= href %>" class="flex flex-col items-center gap-1 pt-2 pb-2 min-h-[56px] text-[11px] font-medium <%= on ? 'text-brand-hover' : 'text-ink-muted' %>" <%- on ? 'aria-current="page"' : '' %>>
+      <span class="relative rounded-full px-3.5 py-0.5 <%= on ? 'bg-brand-soft' : '' %>"><%- icon(ic, 'w-[22px] h-[22px]') %><% if (k === 'verifications') { %><span data-pending <%= pendingCount ? '' : 'hidden' %> class="absolute -top-1 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-white text-[11px] font-semibold grid place-items-center"><%= pendingCount %></span><% } %></span><%= label %>
+    </a>
+  <% }) %>
+  <button type="button" data-toggle="mnav" aria-expanded="false" class="flex flex-col items-center gap-1 pt-2 pb-2 text-[11px] font-medium text-ink-muted"><span class="px-3.5 py-0.5"><%- icon('menu', 'w-[22px] h-[22px]') %></span>More</button>
+</nav>
+<script src="/static/app.js?v=<%= assetV %>" defer></script>
+</body>
+</html>

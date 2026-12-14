@@ -1,0 +1,37 @@
+<%
+  // The chakra wheel: one blade per month, plus the free bonus blade. Tap a blade to read that month.
+  // Locals: rows [{month, due, status}], amount, bonus, won (bonus earned), big, small, size, legend
+  const N = rows.length + 1, step = 360 / N, gap = 2.4, twist = 15, r1 = 64, r2 = 110;
+  const pt = (r, deg) => {
+    const a = ((deg - 90 - twist / 2) * Math.PI) / 180;
+    return `${(120 + r * Math.cos(a)).toFixed(1)} ${(120 + r * Math.sin(a)).toFixed(1)}`;
+  };
+  const blade = (i) => {
+    const a = i * step + gap / 2, b = (i + 1) * step - gap / 2;
+    return `M${pt(r1, a)}A${r1} ${r1} 0 0 1 ${pt(r1, b)}L${pt(r2, b + twist)}A${r2} ${r2} 0 0 0 ${pt(r2, a + twist)}Z`;
+  };
+  const day = (d) => fmtDate(d).slice(0, 6);
+  const note = (r) => ({ paid: 'Paid', verifying: 'Being checked', overdue: `Overdue, ${day(r.due)}`, plan: 'You pay' }[r.status] || `Due ${day(r.due)}`);
+  const has = (st) => rows.some((r) => r.status === st);
+  const keys = [['paid', 'Paid'], ['plan', 'You pay'], ['verifying', 'Being checked'], ['overdue', 'Overdue'], ['due', 'Due now'], ['upcoming', 'Coming up']].filter(([k]) => has(k));
+%>
+<div data-wheel>
+  <div class="relative mx-auto aspect-square <%= size %>">
+    <svg viewBox="0 0 240 240" class="wheel w-full h-full overflow-visible" aria-hidden="true">
+      <g>
+        <% rows.forEach((r, i) => { %><path class="blade blade-<%= r.status %>" d="<%= blade(i) %>" data-blade="<%= i + 1 %>" data-big="<%= shortLabel(r.month) %>" data-small="<%= note(r) %> · <%= inr(amount) %>"/>
+        <% }) %><path class="blade <%= won ? 'blade-won' : 'blade-bonus' %>" d="<%= blade(N - 1) %>" data-blade="bonus" data-big="+<%= inr(bonus) %>" data-small="Free from Chakra"/>
+      </g>
+    </svg>
+    <div class="absolute inset-[27%] grid place-content-center text-center pointer-events-none" aria-live="polite">
+      <p class="money text-[26px] leading-none" data-wheel-big><%= big %></p>
+      <p class="text-[11.5px] leading-tight text-white/70 mt-1.5" data-wheel-small><%= small %></p>
+    </div>
+  </div>
+  <% if (legend) { %>
+    <ul class="flex flex-wrap justify-center gap-x-3.5 gap-y-1 mt-3 text-[11.5px] text-white/70">
+      <% keys.forEach(([k, label]) => { %><li class="flex items-center gap-1.5"><svg viewBox="0 0 12 12" class="w-2.5 h-2.5" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="3" class="key blade-<%= k %>"/></svg><%= label %></li><% }) %>
+      <li class="flex items-center gap-1.5"><svg viewBox="0 0 12 12" class="w-2.5 h-2.5" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="3" class="key <%= won ? 'blade-won' : 'blade-bonus' %>"/></svg>Free month</li>
+    </ul>
+  <% } %>
+</div>
