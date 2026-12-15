@@ -55,7 +55,7 @@
 <div class="<%= live.length ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-5 lg:items-start' : '' %>">
 <div>
 <% live.forEach(ch => { const s = ch.summary; const last = latestByChit.get(ch.id); %>
-  <% if (last && last.status === 'rejected') { %>
+  <% if (last && payState(last) === 'rejected') { %>
     <div class="alert-danger mb-3"><%- icon('alert', 'w-[18px] h-[18px] shrink-0 mt-px') %>
       <span>Your payment of <%= inr(last.amount) %> for <%= ch.reg_no %> was not accepted<%= last.reject_reason ? ': ' + last.reject_reason : '' %>. Please pay again or chat with us.</span>
     </div>
@@ -158,7 +158,7 @@
             <p class="font-semibold"><%= inr(p.amount) %> <span class="font-normal text-ink-muted">· <%= plural(p.months_count, 'month') %></span></p>
             <p class="text-[12px] text-ink-muted"><%= fmtDate(p.created_at) %><%= live.length > 1 ? ' · ' + p.reg_no : '' %></p>
           </div>
-          <div class="shrink-0"><%- pill(p.status === 'pending' ? 'verifying' : p.status) %></div>
+          <div class="shrink-0"><%- pill(p.status === 'pending' ? 'verifying' : payState(p)) %></div>
         </li>
       <% }) %>
     </ul>

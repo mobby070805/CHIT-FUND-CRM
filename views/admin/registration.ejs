@@ -72,7 +72,7 @@
               <td data-label="Amount" class="font-semibold"><%= inr(p.amount) %></td>
               <td data-label="Method"><%= p.method.toUpperCase() %></td>
               <td data-label="UTR / note" class="text-ink-muted"><%= [p.utr, p.note, p.reject_reason].filter(Boolean).join(' · ') %></td>
-              <td data-label="Status"><%- pill(p.status) %><% if (p.reviewer) { %> <span class="text-[12px] text-ink-muted">by <%= p.reviewer %></span><% } %></td>
+              <td data-label="Status"><%- pill(payState(p)) %><% if (p.reviewer) { %> <span class="text-[12px] text-ink-muted">by <%= p.reviewer %></span><% } %></td>
               <td data-label="">
                 <div class="flex justify-end gap-1.5 items-center">
                   <% if (p.screenshot_path) { %><a class="btn-icon" href="/payments/<%= p.id %>/screenshot" target="_blank" data-zoom title="See screenshot"><%- icon('eye', 'w-4 h-4') %></a><% } %>
@@ -111,7 +111,7 @@
         <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="<%= back %>">
         <label class="label" for="cu-pw">Login password</label>
         <div class="flex gap-2">
-          <input class="input py-2" id="cu-pw" name="password" type="text" minlength="6" autocomplete="off" placeholder="Leave empty for a random one">
+          <input class="input py-2" id="cu-pw" name="password" type="text" minlength="6" autocomplete="off" placeholder="Empty = random password">
           <button class="btn-ink btn-sm shrink-0"><%= cu.password_hash ? 'Change' : 'Set password' %></button>
         </div>
         <p class="hint"><%= cu.password_hash ? 'The customer can log in. ' : 'No password yet, so this customer cannot log in. ' %>You'll see the password next, with a button to send it on WhatsApp.</p>

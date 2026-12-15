@@ -65,7 +65,7 @@
             <td data-label="Name"><%= p.name %></td>
             <td data-label="Registration"><a class="text-brand-hover" <%- p.deleted_at ? '' : `href="/admin/registrations/${p.chit_id}"` %>><%= p.reg_no %></a><%= p.deleted_at ? ' (deleted)' : '' %></td>
             <td data-label="Amount"><%= inr(p.amount) %></td>
-            <td data-label="Status"><%- pill(p.status) %> <span class="text-[12px] text-ink-muted"><%= p.reject_reason || '' %></span></td>
+            <td data-label="Status"><%- pill(payState(p)) %> <span class="text-[12px] text-ink-muted"><%= payState(p) === 'rejected' ? (p.reject_reason || '') : '' %></span></td>
             <td data-label="By"><%= p.reviewer || '' %></td>
           </tr>
         <% }) %>

@@ -87,6 +87,10 @@ const STATUS_PILL = {
   upcoming: ['pill-muted', 'Upcoming'],
   active: ['pill-brand', 'Active'],
 };
+// A payment the admin undid is stored as rejected with this reason; show it as Cancelled, not Rejected.
+const CANCELLED_REASON = 'Cancelled by admin';
+const payState = (p) => (p.status === 'rejected' && p.reject_reason === CANCELLED_REASON ? 'cancelled' : p.status);
+
 const pill = (status, label) => {
   const [cls, text] = STATUS_PILL[status] || ['pill-muted', status];
   return `<span class="pill ${cls}">${label || text}</span>`;
@@ -107,6 +111,7 @@ function locals(req, res, next) {
   L.addMonths = c.addMonths;
   L.icon = icon;
   L.pill = pill;
+  L.payState = payState;
   L.ordinal = ordinal;
   L.fillTpl = fillTpl;
   L.pendingCount = 0;
@@ -141,4 +146,4 @@ function locals(req, res, next) {
   next();
 }
 
-module.exports = { locals, inr, inr2, phoneFmt, fmtDate, fmtDateTime, fillTpl, waLink, waBusiness, icon };
+module.exports = { CANCELLED_REASON, locals, inr, inr2, phoneFmt, fmtDate, fmtDateTime, fillTpl, waLink, waBusiness, icon };

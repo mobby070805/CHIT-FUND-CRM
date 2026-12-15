@@ -48,7 +48,7 @@
               <td data-label="Months"><%= p.months_count %></td>
               <td data-label="Amount" class="font-semibold"><%= inr(p.amount) %></td>
               <td data-label="Method"><%= p.method.toUpperCase() %></td>
-              <td data-label="Status"><%- pill(p.status) %></td>
+              <td data-label="Status"><%- pill(payState(p)) %></td>
             </tr>
           <% }) %>
         </tbody>

@@ -9,7 +9,7 @@ const data = require('../data');
 const auth = require('../auth');
 const mail = require('../mail');
 const { upload, saveImage } = require('../uploads');
-const { fillTpl, inr, fmtDate, waLink, phoneFmt } = require('../view');
+const { fillTpl, inr, fmtDate, waLink, phoneFmt, CANCELLED_REASON } = require('../view');
 
 const router = express.Router();
 const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
@@ -164,7 +164,7 @@ router.post('/payments/:id/reject', (req, res) => {
 router.post('/payments/:id/undo', (req, res) => {
   const p = one("SELECT * FROM payments WHERE id = ? AND status = 'approved'", Number(req.params.id));
   if (p) {
-    run("UPDATE payments SET status = 'rejected', reject_reason = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?", 'Cancelled by admin', req.admin.id, c.nowStamp(), p.id);
+    run("UPDATE payments SET status = 'rejected', reject_reason = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?", CANCELLED_REASON, req.admin.id, c.nowStamp(), p.id);
     data.syncChitStatus(p.chit_id);
     res.flash('ok', 'Payment cancelled. The months are unpaid again.');
   }
