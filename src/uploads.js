@@ -7,7 +7,8 @@ const { UPLOADS_DIR } = require('./db');
 const { today } = require('./chit');
 
 const MAX = 5 * 1024 * 1024;
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX, files: 2, fields: 30 } });
+// Settings has four pictures (UPI QR, logo, small icon, picture beside the logo) and about 30 fields in one form.
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX, files: 6, fields: 80 } });
 
 function imageType(buf) {
   if (!buf || buf.length < 12) return null;
