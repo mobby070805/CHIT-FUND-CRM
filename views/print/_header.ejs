@@ -7,7 +7,7 @@
 <div class="max-w-[800px] mx-auto bg-white px-4 sm:px-8 pt-5 sm:pt-8 pb-8 sm:pb-6 print:p-0 text-[#333]">
   <div class="flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center justify-between gap-3 sm:gap-4 pb-4 sm:pb-5 border-b border-[#e5e5e5]">
     <div class="flex items-center gap-3">
-      <% if (S.logo_path) { %><img src="/media/logo" alt="" class="h-11 sm:h-14 w-auto object-contain shrink-0"><% } %>
+      <% if (S.logo_path) { %><img src="<%= media('logo') %>" alt="" class="h-11 sm:h-14 w-auto object-contain shrink-0"><% } %>
       <p class="font-display font-bold text-chakra text-[17px] sm:text-[20px] leading-snug tracking-display uppercase"><%= S.business_name %> <%= chit.joined_on.slice(0, 4) %> (<%= S.business_place %>)</p>
     </div>
     <div class="sm:text-right print:text-right text-[12.5px] sm:text-[13px] text-[#555] leading-5 sm:leading-6 shrink-0">

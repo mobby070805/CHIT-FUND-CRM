@@ -1,11 +1,11 @@
 <a href="<%= path.startsWith('/admin') ? '/admin' : '/' %>" class="flex items-center gap-2 min-w-0">
   <% if (S.logo_path) { %>
-    <img src="/media/logo" alt="<%= S.business_name %>" class="h-14 lg:h-[68px] w-auto object-contain shrink-0">
+    <img src="<%= media('logo') %>" alt="<%= S.business_name %>" class="h-14 lg:h-[68px] w-auto object-contain shrink-0">
   <% } else { %>
     <span class="h-8 w-8 rounded-full bg-chakra text-white grid place-items-center font-display font-bold text-[13px]">C</span>
     <span class="font-display font-bold text-chakra tracking-display uppercase text-[15px] truncate"><%= S.business_name %></span>
   <% } %>
   <% if (S.side_path) { %>
-    <img src="/media/side" alt="" class="h-12 lg:h-[60px] w-auto object-contain shrink-0">
+    <img src="<%= media('side') %>" alt="" class="h-12 lg:h-[60px] w-auto object-contain shrink-0">
   <% } %>
 </a>

@@ -9,5 +9,5 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap">
 <link rel="stylesheet" href="/static/app.css?v=<%= assetV %>">
-<% if (S.mark_path || S.logo_path) { %><link rel="icon" href="/media/<%= S.mark_path ? 'mark' : 'logo' %>"><% } %>
+<% if (S.mark_path || S.logo_path) { %><link rel="icon" href="<%= media(S.mark_path ? 'mark' : 'logo') %>"><% } %>
 </head>

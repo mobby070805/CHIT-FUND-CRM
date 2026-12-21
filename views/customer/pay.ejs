@@ -51,8 +51,8 @@
         <% if (S.qr_path) { %>
           <div class="mt-4 text-center">
             <p class="text-[13px] text-ink-muted mb-2"><span class="md:hidden">Or pay from another phone: scan this QR.</span><span class="hidden md:inline">Scan this QR with any UPI app.</span></p>
-            <img src="/media/qr" alt="UPI QR code" class="w-full max-w-[224px] aspect-square mx-auto object-contain rounded-input border border-line bg-white p-2">
-            <a href="/media/qr?download=1" class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft underline mt-2 py-1"><%- icon('download', 'w-4 h-4') %>Save QR to gallery</a>
+            <img src="<%= media('qr') %>" alt="UPI QR code" class="w-full max-w-[224px] aspect-square mx-auto object-contain rounded-input border border-line bg-white p-2">
+            <a href="<%= media('qr') %>&download=1" class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft underline mt-2 py-1"><%- icon('download', 'w-4 h-4') %>Save QR to gallery</a>
             <p class="text-[12px] text-ink-muted md:hidden">In your UPI app, tap Scan → pick the QR from gallery.</p>
           </div>
         <% } %>

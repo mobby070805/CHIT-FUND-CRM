@@ -98,9 +98,14 @@ const pill = (status, label) => {
 
 const ordinal = (n) => n + ([11, 12, 13].includes(n % 100) ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
 
+// Shop picture URL with a version, so a newly uploaded picture shows at once instead of the browser's saved copy.
+const MEDIA_KEYS = { qr: 'qr_path', logo: 'logo_path', mark: 'mark_path', side: 'side_path' };
+const mediaUrl = (S, key) => `/media/${key}?v=${String(S[MEDIA_KEYS[key]] || '').replace(/^.*\//, '').slice(0, 8)}`;
+
 function locals(req, res, next) {
   const L = res.locals;
   L.S = settings();
+  L.media = (key) => mediaUrl(L.S, key);
   L.inr = inr;
   L.inr2 = inr2;
   L.phoneFmt = phoneFmt;

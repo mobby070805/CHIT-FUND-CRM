@@ -11,7 +11,7 @@
   const benefits = String(S.benefits || '').split('\n').map(x => x.trim()).filter(Boolean);
 %>
 <section class="relative overflow-hidden rounded-card border border-line bg-gradient-to-br from-brand-soft via-surface to-surface mb-5 lg:mb-6">
-  <% if (S.mark_path) { %><img src="/media/mark" alt="" class="pointer-events-none select-none absolute -right-12 -top-12 w-60 lg:w-80 opacity-[0.09]"><% } %>
+  <% if (S.mark_path) { %><img src="<%= media('mark') %>" alt="" class="pointer-events-none select-none absolute -right-12 -top-12 w-60 lg:w-80 opacity-[0.09]"><% } %>
   <div class="relative p-5 lg:p-8">
     <p class="text-[12px] font-semibold uppercase tracking-[0.14em] text-brand-hover">Vanakkam, <span class="capitalize"><%= customer.name %></span></p>
     <h1 class="page-title text-[26px] lg:text-[38px] leading-tight mt-1.5">Welcome to <span class="text-brand">Chakra Chit Funds</span></h1>

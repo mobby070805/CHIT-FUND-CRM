@@ -12,7 +12,7 @@
       <div><label class="label" for="upi_id">UPI ID</label><input class="input" id="upi_id" name="upi_id" value="<%= S.upi_id %>" placeholder="chakracrackers@okaxis"></div>
       <div><label class="label" for="payee_name">Payee name</label><input class="input" id="payee_name" name="payee_name" value="<%= S.payee_name %>"></div>
       <div class="md:col-span-2 flex gap-4 items-start">
-        <% if (S.qr_path) { %><img src="/media/qr" alt="Current QR" class="w-28 h-28 object-contain rounded-input border border-line bg-white p-1"><% } %>
+        <% if (S.qr_path) { %><img src="<%= media('qr') %>" alt="Current QR" class="w-28 h-28 object-contain rounded-input border border-line bg-white p-1"><% } %>
         <div class="flex-1">
           <label class="label" for="qr">UPI QR code image</label>
           <input class="input py-2" id="qr" name="qr" type="file" accept="image/jpeg,image/png,image/webp">
@@ -35,7 +35,7 @@
         <p class="hint">Made automatically: CHIT + season year + joining month letter + number, e.g. CHIT2027O<%= String(S.reg_start || 1).padStart(4, '0') %>. Numbers already used are never repeated.</p>
       </div>
       <div class="md:col-span-2 flex gap-4 items-start">
-        <% if (S.logo_path) { %><img src="/media/logo" alt="Current logo" class="w-20 h-20 object-contain rounded-input border border-line bg-white p-1"><% } %>
+        <% if (S.logo_path) { %><img src="<%= media('logo') %>" alt="Current logo" class="w-20 h-20 object-contain rounded-input border border-line bg-white p-1"><% } %>
         <div class="flex-1">
           <label class="label" for="logo">Logo</label>
           <input class="input py-2" id="logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp">
@@ -44,7 +44,7 @@
         </div>
       </div>
       <div class="md:col-span-2 flex gap-4 items-start">
-        <% if (S.side_path) { %><img src="/media/side" alt="Current picture beside the logo" class="w-20 h-20 object-contain rounded-input border border-line bg-white p-1"><% } %>
+        <% if (S.side_path) { %><img src="<%= media('side') %>" alt="Current picture beside the logo" class="w-20 h-20 object-contain rounded-input border border-line bg-white p-1"><% } %>
         <div class="flex-1">
           <label class="label" for="side">Picture beside the logo <span class="text-ink-muted">(optional)</span></label>
           <input class="input py-2" id="side" name="side" type="file" accept="image/jpeg,image/png,image/webp">
@@ -53,7 +53,7 @@
         </div>
       </div>
       <div class="md:col-span-2 flex gap-4 items-start">
-        <% if (S.mark_path) { %><img src="/media/mark" alt="Current small icon" class="w-20 h-20 object-contain rounded-input border border-line bg-white p-1"><% } %>
+        <% if (S.mark_path) { %><img src="<%= media('mark') %>" alt="Current small icon" class="w-20 h-20 object-contain rounded-input border border-line bg-white p-1"><% } %>
         <div class="flex-1">
           <label class="label" for="mark">Small icon</label>
           <input class="input py-2" id="mark" name="mark" type="file" accept="image/jpeg,image/png,image/webp">

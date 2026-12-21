@@ -4,6 +4,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
+
+// On Railway, everything outside a volume is wiped on every deploy. Refuse to start without a volume at
+// DATA_DIR, so a deploy fails (and the running version stays up) instead of starting with an empty database.
+if (process.env.RAILWAY_ENVIRONMENT_NAME && !process.env.ALLOW_NO_VOLUME) {
+  const vol = process.env.RAILWAY_VOLUME_MOUNT_PATH;
+  if (!vol || path.resolve(vol) !== DATA_DIR) {
+    console.error(`No Railway volume at ${DATA_DIR} (volume: ${vol || 'none'}). Add a volume mounted at ${DATA_DIR}, or customers, payments and settings are lost on every deploy.`);
+    process.exit(1);
+  }
+}
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 for (const d of [DATA_DIR, UPLOADS_DIR, BACKUP_DIR, path.join(DATA_DIR, 'tmp')]) fs.mkdirSync(d, { recursive: true });
