@@ -14,8 +14,17 @@
         <%- s.open ? '<span class="pill pill-green">Open for joining</span>' : '<span class="pill pill-muted">Closed</span>' %>
       </div>
       <p class="mt-1 <%= s.open ? 'text-white/70' : 'text-ink-muted' %>">Last installment <%= longLabel(s.end_month) %> · due on the <%= ordinal(s.due_day) %><%= s.grace_days ? ` (+${s.grace_days} days grace)` : '' %></p>
-      <% if (s.join_until) { %><p class="<%= s.open ? 'text-white/70' : 'text-ink-muted' %>">Last date to join <%= fmtDate(s.join_until) %></p><% } %>
-      <div class="flex flex-wrap gap-1.5 mt-3"><% s.amounts.forEach(a => { %><span class="pill pill-brand"><%= inr(a) %></span><% }) %></div>
+      <div class="mt-3 space-y-3">
+        <% s.plans.forEach(p => { %>
+          <div class="rounded-input p-3 <%= s.open ? 'bg-white/10' : 'bg-cream' %>">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="font-semibold"><%= p.months %>-month plan <span class="font-normal <%= s.open ? 'text-white/70' : 'text-ink-muted' %>">· <%= shortLabel(p.start_month) %> – <%= shortLabel(s.end_month) %></span></p>
+              <span class="text-[12.5px] <%= s.open ? 'text-white/70' : 'text-ink-muted' %>"><%= p.open ? 'Join by ' + fmtDate(p.join_until) : 'Joining closed' %></span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-2"><% p.amounts.forEach(a => { %><span class="pill pill-brand"><%= inr(a) %></span><% }) %></div>
+          </div>
+        <% }) %>
+      </div>
       <p class="text-[13px] mt-3 <%= s.open ? 'text-white/70' : 'text-ink-muted' %>"><%= s.chits %> registration<%= s.chits === 1 ? '' : 's' %></p>
     </a>
   <% }) %>

@@ -4,6 +4,19 @@ const c = require('./chit');
 
 const seasonById = (id) => one('SELECT * FROM seasons WHERE id = ?', id);
 const openSeason = () => one('SELECT * FROM seasons WHERE joining_open = 1 ORDER BY year DESC LIMIT 1');
+// A season's plans, longest first, each with .amounts (array) and .months.
+function seasonPlans(season) {
+  return all('SELECT * FROM season_plans WHERE season_id = ? ORDER BY start_month', season.id).map((p) => ({ ...p, amounts: c.parseAmounts(p.amounts), months: c.planMonths(p, season) }));
+}
+
+// Keeps the season's last date to join (latest plan) and amount list (all plans) in step with its plans.
+function syncSeasonFromPlans(seasonId) {
+  const plans = all('SELECT join_until, amounts FROM season_plans WHERE season_id = ?', seasonId);
+  run('UPDATE seasons SET join_until = ? WHERE id = ?', plans.map((p) => p.join_until).sort().pop() || null, seasonId);
+  run('DELETE FROM season_amounts WHERE season_id = ?', seasonId);
+  for (const a of c.parseAmounts(plans.map((p) => p.amounts).join(','))) run('INSERT INTO season_amounts (season_id, amount) VALUES (?, ?)', seasonId, a);
+}
+
 const seasonAmounts = (id) => all('SELECT amount FROM season_amounts WHERE season_id = ? ORDER BY amount', id).map((r) => r.amount);
 
 // Months covered by approved and pending payments, per chit.
@@ -115,6 +128,8 @@ module.exports = {
   seasonById,
   openSeason,
   seasonAmounts,
+  seasonPlans,
+  syncSeasonFromPlans,
   paymentCounts,
   withSummaries,
   chitById,

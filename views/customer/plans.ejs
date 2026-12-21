@@ -11,7 +11,7 @@
 %>
 <div data-plans="<%= months %>" class="lg:grid lg:grid-cols-2 lg:gap-x-12 lg:items-start">
   <div>
-    <p class="text-ink-muted text-[13px]"><%= season.name %> is open for joining<% if (season.join_until) { %> until <b class="text-ink"><%= fmtDate(season.join_until) %></b><% } %></p>
+    <p class="text-ink-muted text-[13px]"><%= season.name %> is open for joining<% if (joinUntil) { %> until <b class="text-ink"><%= fmtDate(joinUntil) %></b><% } %></p>
     <h1 class="page-title lg:text-[36px] leading-tight mt-0.5">How much can you save each month?</h1>
     <% if (options.length > 1) { %>
       <p class="label mt-4">Choose your plan</p>

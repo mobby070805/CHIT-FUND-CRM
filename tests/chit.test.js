@@ -100,17 +100,11 @@ test('a fully paid chit is complete', () => {
   assert.equal(s.payable, 0);
 });
 
-test('shorter plans can start from a higher amount', () => {
-  const s = { short_below_months: 10, short_min_amount: 500 };
-  const all = [400, 500, 600, 3000];
-  assert.deepEqual(c.amountsForPlan(s, 10, all), all);
-  assert.deepEqual(c.amountsForPlan(s, 9, all), [500, 600, 3000]);
-  assert.deepEqual(c.amountsForPlan({}, 9, all), all);
-});
-
-test('next-month plan only while that month is inside the joining period', () => {
-  assert.equal(c.offersNextMonth({ join_until: '2027-01-31' }, '2027-01'), true);
-  assert.equal(c.offersNextMonth({ join_until: '2027-01-31' }, '2027-02'), false);
-  assert.equal(c.offersNextMonth({ join_until: '2026-12-31' }, '2027-01'), false);
-  assert.equal(c.offersNextMonth({}, '2027-05'), true);
+test('a plan runs from its first month to the season end, and closes after its last date to join', () => {
+  const season = { end_month: '2027-09' };
+  assert.equal(c.planMonths({ start_month: '2026-12' }, season), 10);
+  assert.equal(c.planMonths({ start_month: '2027-01' }, season), 9);
+  assert.equal(c.planOpen({ join_until: '2026-12-31' }, '2026-12-31'), true);
+  assert.equal(c.planOpen({ join_until: '2026-12-31' }, '2027-01-01'), false);
+  assert.deepEqual(c.parseAmounts('500, 400 3000,,500 x'), [400, 500, 3000]);
 });

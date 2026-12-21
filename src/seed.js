@@ -26,7 +26,8 @@ const auth = require('./auth');
       'You can pay a missed month any time before the last installment. Your bonus is added once every month is paid.',
       now
     ).lastInsertRowid);
-    for (const a of [300, 400, 500, 750, 1000, 1500, 2000, 2500]) run('INSERT INTO season_amounts (season_id, amount) VALUES (?, ?)', id, a);
+    run('INSERT INTO season_plans (season_id, start_month, join_until, amounts, created_at) VALUES (?, ?, ?, ?, ?)', id, c.addMonths(c.thisMonth(), -4), '2027-07-31', '300,400,500,750,1000,1500,2000,2500', now);
+    data.syncSeasonFromPlans(id);
     season = data.seasonById(id);
   }
 

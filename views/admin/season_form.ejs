@@ -6,23 +6,32 @@
   <div class="card card-pad grid gap-4 md:grid-cols-2">
     <div><label class="label" for="name">Name</label><input class="input" id="name" name="name" value="<%= v.name %>" placeholder="Diwali 2027"><%- err('name') %></div>
     <div><label class="label" for="year">Diwali year</label><input class="input" id="year" name="year" value="<%= v.year %>" inputmode="numeric"><p class="hint">Used in registration numbers, e.g. CHIT<%= v.year || 2027 %>D0001.</p><%- err('year') %></div>
-    <div><label class="label" for="end_month">Last installment month</label><input class="input" id="end_month" name="end_month" type="month" value="<%= v.end_month %>" data-calendar><p class="hint">Customers pay from the month they join up to this month.</p><%- err('end_month') %></div>
+    <div><label class="label" for="end_month">Last installment month</label><input class="input" id="end_month" name="end_month" type="month" value="<%= v.end_month %>" data-calendar><p class="hint">Every plan below ends in this month.</p><%- err('end_month') %></div>
     <div><label class="label" for="due_day">Due day of each month</label><input class="input" id="due_day" name="due_day" value="<%= v.due_day %>" inputmode="numeric"><%- err('due_day') %></div>
     <div><label class="label" for="grace_days">Grace days before overdue</label><input class="input" id="grace_days" name="grace_days" value="<%= v.grace_days %>" inputmode="numeric"><%- err('grace_days') %></div>
-    <div><label class="label" for="join_until">Last date to join</label><input class="input cursor-pointer" id="join_until" name="join_until" type="date" value="<%= v.join_until || '' %>" data-calendar><p class="hint">Joining closes by itself after this date.</p><%- err('join_until') %></div>
-    <div class="md:col-span-2"><label class="label" for="amounts">Monthly amounts (₹, comma separated)</label><input class="input" id="amounts" name="amounts" value="<%= v.amounts %>" placeholder="300, 500, 1000" data-amounts="amount-preview"><div id="amount-preview" class="flex flex-wrap gap-1.5 mt-2" aria-live="polite"></div><%- err('amounts') %></div>
-    <div class="md:col-span-2">
-      <span class="label">Shorter plans <span class="text-ink-muted">(optional)</span></span>
-      <div class="flex flex-wrap items-center gap-2 text-[14px]">
-        <label for="short_below_months">Plans shorter than</label>
-        <input class="input w-20" id="short_below_months" name="short_below_months" value="<%= v.short_below_months || '' %>" inputmode="numeric" placeholder="10">
-        <label for="short_min_amount">months start from ₹</label>
-        <input class="input w-28" id="short_min_amount" name="short_min_amount" value="<%= v.short_min_amount || '' %>" inputmode="numeric" placeholder="500">
-      </div>
-      <p class="hint">For example, keep ₹400 for the 10-month plan only. Leave empty to offer every amount on every plan.</p>
-      <%- err('short_plans') %>
-    </div>
     <label class="md:col-span-2 flex items-center gap-3 rounded-input bg-cream p-3.5 cursor-pointer"><input type="checkbox" name="joining_open" value="1" class="switch" <%= v.joining_open ? 'checked' : '' %>><span><b class="font-semibold">Open for joining</b><span class="block text-[12.5px] text-ink-muted">Customers can join this season. Joining closes on every other season.</span></span></label>
+  </div>
+  <div class="card card-pad space-y-4" id="plans">
+    <div>
+      <h2 class="card-title">Plans</h2>
+      <p class="text-ink-muted">Each plan has its own first month, last date to join and amounts. Customers see every plan that is still open to join.</p>
+      <%- err('plans') %>
+    </div>
+    <input type="hidden" name="plan_count" value="<%= v.plans.length %>">
+    <% v.plans.forEach((p, i) => { const isNewRow = i === v.plans.length - 1 && !p.id; %>
+      <fieldset class="rounded-input border border-line p-4 grid gap-3 md:grid-cols-2 <%= isNewRow ? 'bg-cream/50' : '' %>">
+        <legend class="px-1 font-semibold">
+          <% if (isNewRow) { %>Add another plan <span class="font-normal text-ink-muted">(optional)</span>
+          <% } else { %><%= p.months ? p.months + '-month plan' : 'Plan ' + (i + 1) %><% if (p.months) { %> <span class="font-normal text-ink-muted">· <%= shortLabel(p.start_month) %> – <%= shortLabel(v.end_month) %></span><% } %><% } %>
+        </legend>
+        <input type="hidden" name="p<%= i %>_id" value="<%= p.id || '' %>">
+        <div><label class="label" for="p<%= i %>_start">First installment month</label><input class="input" id="p<%= i %>_start" name="p<%= i %>_start" type="month" value="<%= p.start_month || '' %>" data-calendar><p class="hint">The plan runs from this month to the last installment month.</p></div>
+        <div><label class="label" for="p<%= i %>_join">Last date to join</label><input class="input cursor-pointer" id="p<%= i %>_join" name="p<%= i %>_join" type="date" value="<%= p.join_until || '' %>" data-calendar><p class="hint">This plan stops showing to customers after this date.</p></div>
+        <div class="md:col-span-2"><label class="label" for="p<%= i %>_amounts">Monthly amounts (₹, comma separated)</label><input class="input" id="p<%= i %>_amounts" name="p<%= i %>_amounts" value="<%= p.amounts || '' %>" placeholder="400, 500, 1000" data-amounts="p<%= i %>_preview"><div id="p<%= i %>_preview" class="flex flex-wrap gap-1.5 mt-2" aria-live="polite"></div></div>
+        <% if (e['p' + i]) { %><div class="md:col-span-2"><%- err('p' + i) %></div><% } %>
+        <% if (p.id) { %><label class="md:col-span-2 flex items-center gap-2 text-[13px]"><input type="checkbox" name="p<%= i %>_remove" value="1" <%= p.remove ? 'checked' : '' %>> Remove this plan (customers who already joined keep their plan)</label><% } %>
+      </fieldset>
+    <% }) %>
   </div>
   <div class="card card-pad space-y-4">
     <div><label class="label" for="missed_text">"What if I miss a month?" answer</label><textarea class="input" id="missed_text" name="missed_text" rows="3"><%= v.missed_text || '' %></textarea></div>

@@ -78,12 +78,12 @@ const monthsForJoin = (season, joinMonth) => monthCount(joinMonth, season.end_mo
 // Customers can join up to and including the season's last date to join.
 const canJoin = (season, onDate = today()) => (!season.join_until || onDate <= season.join_until) && monthsForJoin(season, onDate.slice(0, 7)) >= 1;
 
-// Amounts offered on a plan of this many months: shorter plans can start from a higher amount.
-const amountsForPlan = (season, months, amounts) =>
-  season.short_below_months && season.short_min_amount && months < season.short_below_months ? amounts.filter((a) => a >= season.short_min_amount) : amounts;
-
-// The "start next month" plan is offered only while that month is still inside the joining period.
-const offersNextMonth = (season, nextMonth) => !season.join_until || nextMonth <= season.join_until.slice(0, 7);
+// A plan runs from its first installment month to the season's last month (Dec → Sep = 10 months).
+const planMonths = (plan, season) => monthCount(plan.start_month, season.end_month);
+// Customers can join a plan up to and including its last date to join.
+const planOpen = (plan, onDate = today()) => onDate <= plan.join_until;
+// "400, 500 600" → [400, 500, 600]: whole rupees, no repeats, smallest first.
+const parseAmounts = (s) => [...new Set(String(s || '').split(/[\s,]+/).map(Number).filter((n) => Number.isInteger(n) && n > 0))].sort((a, b) => a - b);
 
 function totals(amount, months, bonus = amount) {
   return { pay: amount * months, bonus, total: amount * months + bonus };
@@ -158,8 +158,9 @@ function summarize(chit, counts, season, onDate = today()) {
 }
 
 module.exports = {
-  amountsForPlan,
-  offersNextMonth,
+  planMonths,
+  planOpen,
+  parseAmounts,
   MONTHS,
   istNow,
   today,
