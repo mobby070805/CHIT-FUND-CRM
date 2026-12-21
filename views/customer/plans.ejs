@@ -17,9 +17,10 @@
       <p class="label mt-4">Choose your plan</p>
       <div class="grid grid-cols-2 gap-2">
         <% options.forEach(o => { %>
-          <a href="/plans?len=<%= o.months %>" class="choice py-2.5 px-3 text-left block" <%- o.months === months ? 'aria-current="true"' : '' %>>
+          <a href="/plans?plan=<%= o.planId %>" class="choice py-2.5 px-3 text-left block" <%- o.planId === planId ? 'aria-current="true"' : '' %>>
+            <% if (manySeasons) { %><span class="block text-[12px] font-semibold opacity-80"><%= o.seasonName %></span><% } %>
             <span class="block font-display font-bold text-[16px]"><%= o.months %>-month plan</span>
-            <span class="block text-[12.5px] opacity-80"><%= o.later ? 'Starts' : 'Starts now,' %> <%= shortLabel(o.startMonth) %> – <%= shortLabel(endMonth) %></span>
+            <span class="block text-[12.5px] opacity-80"><%= o.later ? 'Starts' : 'Starts now,' %> <%= shortLabel(o.startMonth) %> – <%= shortLabel(o.endMonth) %></span>
           </a>
         <% }) %>
       </div>
@@ -30,7 +31,7 @@
     </p>
     <div class="grid grid-cols-4 gap-2 mt-4">
       <% amounts.forEach(a => { %>
-        <a href="/plans/<%= a %>?len=<%= months %>" data-amount="<%= a %>" class="choice py-3 text-[15px] font-display" <%- a === pick ? 'aria-current="true"' : '' %>><%= inr(a) %></a>
+        <a href="/plans/<%= a %>?plan=<%= planId %>" data-amount="<%= a %>" class="choice py-3 text-[15px] font-display" <%- a === pick ? 'aria-current="true"' : '' %>><%= inr(a) %></a>
       <% }) %>
     </div>
   </div>
@@ -51,7 +52,7 @@
   </ul>
 
   <div class="cta-bar lg:!mt-6">
-    <a href="/plans/<%= pick %>?len=<%= months %>" data-plan-cta class="btn-primary btn-block py-3"><span>Continue with <span data-v="amount"><%= inr(pick) %></span> a month</span></a>
+    <a href="/plans/<%= pick %>?plan=<%= planId %>" data-plan-cta class="btn-primary btn-block py-3"><span>Continue with <span data-v="amount"><%= inr(pick) %></span> a month</span></a>
     <% if (!customer) { %><p class="text-center text-[13px] text-ink-muted mt-2">Already a member? <a class="font-semibold text-brand-hover underline" href="/login">Log in</a></p><% } %>
   </div>
 </div>

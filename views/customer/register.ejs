@@ -3,14 +3,14 @@
 <% if (amount && season) { %>
   <div class="rounded-card bg-ink text-white px-4 py-3.5 flex items-center justify-between gap-3 mb-4">
     <p><span class="money text-[20px]"><%= inr(amount) %></span> <span class="text-white/70">× <%= months %> months · from <%= shortLabel(startMonth) %></span></p>
-    <a href="/plans?len=<%= months %>" class="text-[13px] font-semibold underline py-1">Change</a>
+    <a href="/plans?plan=<%= planId %>" class="text-[13px] font-semibold underline py-1">Change</a>
   </div>
 <% } %>
 <%- err('amount') %>
 <form method="post" action="/register" class="space-y-3" novalidate data-busy="Creating account…" data-need-ticks>
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <input type="hidden" name="amount" value="<%= amount || '' %>">
-  <input type="hidden" name="len" value="<%= months || '' %>">
+  <input type="hidden" name="plan" value="<%= typeof planId !== 'undefined' ? planId : '' %>">
 
   <fieldset class="card card-pad space-y-4">
     <legend class="sr-only">About you</legend>

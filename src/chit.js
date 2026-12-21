@@ -58,6 +58,20 @@ function parseMonthInput(s) {
   return null;
 }
 
+// Accepts 2026-12-05, 05-12-2026, 05/12/2026, 5.12.26 (day first, as written in India).
+function parseDateInput(s) {
+  const v = String(s || '').trim();
+  let y, m, d;
+  let mm = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (mm) [, y, m, d] = mm;
+  else if ((mm = v.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/))) [, d, m, y] = mm;
+  else return null;
+  if (String(y).length === 2) y = 2000 + Number(y);
+  const out = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  // Real calendar days only (no 31 February).
+  return isDate(out) && new Date(`${out}T00:00:00Z`).toISOString().slice(0, 10) === out ? out : null;
+}
+
 function dueDateOf(ym, dueDay) {
   const { y, m } = parseMonth(ym);
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -173,6 +187,7 @@ module.exports = {
   shortLabel,
   longLabel,
   parseMonthInput,
+  parseDateInput,
   dueDateOf,
   addDays,
   daysBetween,

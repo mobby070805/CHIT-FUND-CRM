@@ -1,7 +1,7 @@
 <% const rows = Array.from({ length: months }, (_, i) => ({ month: addMonths(startMonth, i), status: 'plan' })); %>
 <div class="lg:grid lg:grid-cols-2 lg:gap-x-12 lg:items-start">
   <div class="rounded-card bg-ink text-white p-5 lg:p-8 lg:row-span-3">
-    <p class="text-white/70 text-[13px]"><%= months %>-month plan · <%= shortLabel(startMonth) %> – <%= shortLabel(endMonth) %></p>
+    <p class="text-white/70 text-[13px]"><%= manySeasons ? seasonName + ' · ' : '' %><%= months %>-month plan · <%= shortLabel(startMonth) %> – <%= shortLabel(endMonth) %></p>
     <p class="money text-[30px] leading-tight mt-1 mb-4"><%= inr(amount) %><span class="font-sans font-medium text-[15px] text-white/70 tracking-normal"> / month</span></p>
     <%- include('../partials/wheel', { rows, amount, bonus: t.bonus, won: true, big: months + ' + 1', small: 'months', size: 'w-[220px] lg:w-[280px]', legend: true }) %>
     <div class="grid grid-cols-3 gap-2 mt-5 text-center">
@@ -43,11 +43,11 @@
       <form method="post" action="/join">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <input type="hidden" name="amount" value="<%= amount %>">
-        <input type="hidden" name="len" value="<%= months %>">
+        <input type="hidden" name="plan" value="<%= planId %>">
         <button class="btn-primary btn-block py-3">Join this plan</button>
       </form>
     <% } else { %>
-      <a href="/register?amount=<%= amount %>&len=<%= months %>" class="btn-primary btn-block py-3">Join this plan</a>
+      <a href="/register?amount=<%= amount %>&plan=<%= planId %>" class="btn-primary btn-block py-3">Join this plan</a>
     <% } %>
   </div>
 </div>

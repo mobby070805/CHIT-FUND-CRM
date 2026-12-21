@@ -1,7 +1,51 @@
 <a href="/admin/settings" class="text-[13px] text-ink-muted inline-flex items-center gap-1 hover:text-ink"><%- icon('left', 'w-4 h-4') %>Settings</a>
-<h1 class="page-title mb-1">Import old customers</h1>
+<h1 class="page-title mb-1">Import old records</h1>
 
-<% if (typeof done !== 'undefined' && done) { %>
+<% if (typeof payDone !== 'undefined' && payDone) { %>
+  <div class="alert-green mb-4 max-w-4xl items-center">
+    <%- icon('check', 'w-[18px] h-[18px] shrink-0') %>
+    <span>Imported <b><%= payDone.imported %> payment<%= payDone.imported === 1 ? '' : 's' %></b><% if (payDone.skipped) { %>, skipped <%= payDone.skipped %> with errors<% } %>. They are marked paid on each registration and show in Collections on the date they were paid.</span>
+  </div>
+  <div class="flex gap-2">
+    <a href="/admin/collections" class="btn-ink">Go to collections</a>
+    <a href="/admin/import#collections" class="btn-ghost">Import another file</a>
+  </div>
+
+<% } else if (typeof payPreview !== 'undefined' && payPreview) { const ok = payPreview.filter(r => !r.errors.length).length; %>
+  <p class="text-ink-muted mb-4"><%= payPreview.length %> payments read: <span class="text-green font-semibold"><%= ok %> ready</span><% if (payPreview.length - ok) { %>, <span class="text-danger font-semibold"><%= payPreview.length - ok %> will be skipped</span><% } %>. Showing the first 100.</p>
+  <div class="card mb-4">
+    <div class="overflow-x-auto">
+      <table class="tbl">
+        <thead><tr><th>Registration</th><th>Customer</th><th>Paid on</th><th>Amount</th><th>Months</th><th>Method</th><th>UTR</th><th>Check</th></tr></thead>
+        <tbody>
+          <% payPreview.slice(0, 100).forEach(r => { %>
+            <tr class="<%= r.errors.length ? 'bg-danger-soft/50' : '' %>">
+              <td><%= r.reg_no %></td>
+              <td><%= r.who %></td>
+              <td><%= r.paid_on ? fmtDate(r.paid_on) : '?' %></td>
+              <td><%= r.amount ? inr(r.amount) : '' %></td>
+              <td><%= r.months || '?' %></td>
+              <td><%= r.method.toUpperCase() %></td>
+              <td class="text-ink-muted"><%= r.utr || '' %></td>
+              <td>
+                <% if (r.errors.length) { %><span class="text-danger text-[12px]"><%= r.errors.join('; ') %></span>
+                <% } else if (r.warnings.length) { %><span class="text-amber text-[12px]"><%= r.warnings.join('; ') %></span>
+                <% } else { %><span class="text-green"><%- icon('check', 'w-4 h-4') %></span><% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <form method="post" action="/admin/import/confirm" class="flex gap-2">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="token" value="<%= token %>">
+    <button class="btn-primary" <%= ok ? '' : 'disabled' %>>Import <%= ok %> payment<%= ok === 1 ? '' : 's' %></button>
+    <a href="/admin/import#collections" class="btn-ghost">Choose another file</a>
+  </form>
+
+<% } else if (typeof done !== 'undefined' && done) { %>
   <div class="alert-green mb-4 max-w-4xl items-center">
     <%- icon('check', 'w-[18px] h-[18px] shrink-0') %>
     <span>Imported <b><%= done.imported %> registration<%= done.imported === 1 ? '' : 's' %></b><% if (done.skipped) { %>, skipped <%= done.skipped %> with errors<% } %>.</span>
@@ -105,6 +149,55 @@ Kumar R,9876543210,kumar@gmail.com,12 Main Road,Sivakasi,626123,500,OCT'26,SEP'2
 Revathi S,9876501234,,5 Gandhi Street,Madurai,625001,1000,Nov 2026,Sep 2027,1,2026-11-05,
 Senthil Kumar,9123456780,,8 Bazaar Road,Virudhunagar,626001,300,2026-12,2027-09,0,2026-12-01,</pre>
       <p class="hint">Other column names also work: mobile for phone, amount for scheme, paid for months_paid, and status like <code>2/10</code> (2 of 10 months paid).</p>
+    </div>
+  </div>
+
+  <h2 class="font-display font-bold text-[22px] mt-10 mb-1 scroll-mt-20" id="collections">Import old collections</h2>
+  <p class="text-ink-muted mb-5 max-w-4xl">Bring in payments customers already made, for registrations that are already here. Each row becomes a paid payment and shows in Collections on the date it was paid. Import the customers first.</p>
+  <form method="post" action="/admin/import/payments" enctype="multipart/form-data" class="card card-pad max-w-4xl grid gap-4 md:grid-cols-2 items-end">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div><label class="label" for="pay_csv">CSV file of payments</label><input class="input py-2" id="pay_csv" name="csv" type="file" accept=".csv,text/csv" required></div>
+    <div class="flex flex-wrap gap-2"><button class="btn-primary"><%- icon('upload', 'w-4 h-4') %>Check file</button><span class="text-[13px] text-ink-muted self-center">Nothing is saved until you confirm.</span></div>
+    <p class="md:col-span-2 hint">If you already gave <b>months_paid</b> when importing customers, those months are already marked paid: don't import the same payments again.</p>
+  </form>
+  <div class="card max-w-4xl mt-4">
+    <div class="px-5 py-4 border-b border-line flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="card-title">Collections CSV format</h2>
+        <p class="text-[13px] text-ink-muted">One row per payment. Columns can be in any order.</p>
+      </div>
+      <a href="/admin/import/payments-sample.csv" class="btn-primary btn-sm"><%- icon('download', 'w-4 h-4') %>Download sample CSV</a>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="tbl">
+        <thead><tr><th>Column</th><th>Needed?</th><th>What to put</th><th>Example</th></tr></thead>
+        <tbody>
+          <% [
+            ['reg_no', 'one of these', 'Registration number on this website', 'CHIT2027D0051'],
+            ['phone', 'one of these', "Customer's mobile number, instead of reg_no", '9876543210'],
+            ['scheme', false, 'Monthly amount, only if the customer has more than one registration', '1000'],
+            ['paid_on', true, 'Date paid', '2026-12-05 or 05-12-2026'],
+            ['amount', true, 'Amount paid in rupees', '500'],
+            ['months', false, 'Months this payment covers. Empty means amount ÷ monthly amount.', '1'],
+            ['method', false, 'UPI, GPay, PhonePe, Cash … (anything else counts as Other)', 'UPI'],
+            ['utr', false, 'UPI reference number', '412345678901'],
+            ['note', false, 'Any note', 'Paid at shop'],
+          ].forEach(([col, need, what, ex]) => { %>
+            <tr>
+              <td><code class="font-mono text-[13px] font-semibold"><%= col %></code></td>
+              <td><%- need === true ? '<span class="pill pill-danger">Required</span>' : need ? '<span class="pill pill-amber">Required: ' + need + '</span>' : '<span class="text-ink-muted text-[13px]">Optional</span>' %></td>
+              <td class="text-ink-soft"><%= what %></td>
+              <td class="text-ink-muted text-[13px]"><%= ex %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <div class="px-5 py-4 border-t border-line">
+      <p class="font-semibold mb-1.5 text-[13px]">How the file looks</p>
+      <pre class="text-[12px] bg-cream rounded-input p-3 overflow-x-auto">reg_no,phone,scheme,paid_on,amount,months,method,utr,note
+CHIT2027D0051,,,2026-12-05,500,,UPI,412345678901,
+,9876543210,1000,06-12-2026,2000,2,Cash,,Paid at shop</pre>
     </div>
   </div>
 <% } else { const ok = preview.filter(r => !r.errors.length).length; %>

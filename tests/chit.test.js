@@ -108,3 +108,11 @@ test('a plan runs from its first month to the season end, and closes after its l
   assert.equal(c.planOpen({ join_until: '2026-12-31' }, '2027-01-01'), false);
   assert.deepEqual(c.parseAmounts('500, 400 3000,,500 x'), [400, 500, 3000]);
 });
+
+test('payment dates are read day first, and impossible dates are refused', () => {
+  assert.equal(c.parseDateInput('2026-12-05'), '2026-12-05');
+  assert.equal(c.parseDateInput('05-12-2026'), '2026-12-05');
+  assert.equal(c.parseDateInput('5/1/27'), '2027-01-05');
+  assert.equal(c.parseDateInput('31-02-2026'), null);
+  assert.equal(c.parseDateInput('soon'), null);
+});

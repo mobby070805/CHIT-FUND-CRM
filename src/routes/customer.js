@@ -11,47 +11,52 @@ const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
 
 // ---------- Public: plans ----------
 
-// The open season's plans that can still be joined today (e.g. 10 months Dec → Sep, 9 months Jan → Sep),
-// longest first. len picks one by its number of months; anything else gives the first.
-function planContext(len) {
-  const season = data.openSeason();
-  if (!season) return { season: null };
+// Every plan that can still be joined today, from every season open for joining
+// (e.g. Diwali 2027: 10 months Dec → Sep and 9 months Jan → Sep). planId picks one; anything else gives the first.
+function planContext(planId) {
+  const seasons = data.openSeasons();
+  if (!seasons.length) return { season: null };
   const now = c.thisMonth();
-  const options = data.seasonPlans(season).filter((p) => c.planOpen(p) && p.months >= 1)
-    .map((p) => ({ startMonth: p.start_month, months: p.months, later: p.start_month > now, amounts: p.amounts, joinUntil: p.join_until }));
-  if (!options.length) return { season, open: false, options: [], amounts: [] };
-  const pick = options.find((o) => o.months === Number(len)) || options[0];
-  return { season, startMonth: pick.startMonth, months: pick.months, later: pick.later, options, open: true, amounts: pick.amounts, joinUntil: pick.joinUntil, endMonth: season.end_month };
+  const options = seasons.flatMap((season) => data.seasonPlans(season).filter((p) => c.planOpen(p) && p.months >= 1).map((p) => ({
+    planId: p.id, season, seasonName: season.name, startMonth: p.start_month, endMonth: season.end_month, months: p.months,
+    later: p.start_month > now, amounts: p.amounts, joinUntil: p.join_until,
+  })));
+  if (!options.length) return { season: seasons[0], open: false, options: [], amounts: [] };
+  const pick = options.find((o) => o.planId === Number(planId)) || options[0];
+  const manySeasons = new Set(options.map((o) => o.season.id)).size > 1;
+  return { ...pick, options, manySeasons, open: true };
 }
 
 router.get('/plans', (req, res) => {
-  res.page('customer/plans', { title: 'Diwali Fund plans', ...planContext(req.query.len) });
+  res.page('customer/plans', { title: 'Diwali Fund plans', ...planContext(req.query.plan) });
 });
 
 router.get('/plans/:amount', (req, res) => {
-  const ctx = planContext(req.query.len);
+  const ctx = planContext(req.query.plan);
   const amount = Number(req.params.amount);
   if (!ctx.season || !ctx.open || !ctx.amounts.includes(amount)) return res.redirect('/plans');
-  res.page('customer/plan', { title: 'Plan details', back: `/plans?len=${ctx.months}`, amount, t: c.totals(amount, ctx.months), ...ctx });
+  res.page('customer/plan', { title: 'Plan details', back: `/plans?plan=${ctx.planId}`, amount, t: c.totals(amount, ctx.months), ...ctx });
 });
 
 router.get('/terms', (req, res) => {
-  const season = data.openSeason() || one('SELECT * FROM seasons ORDER BY year DESC LIMIT 1');
-  res.page('customer/terms', { title: 'Terms & conditions', back: req.customer ? '/profile' : '/plans', season });
+  // Terms of every open season; with none open, the latest season's.
+  let seasons = data.openSeasons();
+  if (!seasons.length) seasons = [one('SELECT * FROM seasons ORDER BY year DESC, id DESC LIMIT 1')].filter(Boolean);
+  res.page('customer/terms', { title: 'Terms & conditions', back: req.customer ? '/profile' : '/plans', seasons });
 });
 
 // ---------- Register / login ----------
 
 router.get('/register', (req, res) => {
-  if (req.customer) return res.redirect(req.query.amount ? `/plans/${Number(req.query.amount)}?len=${Number(req.query.len) || ''}` : '/');
-  const ctx = planContext(req.query.len);
+  if (req.customer) return res.redirect(req.query.amount ? `/plans/${Number(req.query.amount)}?plan=${Number(req.query.plan) || ''}` : '/');
+  const ctx = planContext(req.query.plan);
   const amount = Number(req.query.amount) || null;
-  res.page('customer/register', { title: 'Create account', back: amount ? `/plans/${amount}?len=${ctx.months}` : '/plans', amount, form: {}, errors: {}, ...ctx });
+  res.page('customer/register', { title: 'Create account', back: amount ? `/plans/${amount}?plan=${ctx.planId}` : '/plans', amount, form: {}, errors: {}, ...ctx });
 });
 
 router.post('/register', async (req, res) => {
   const b = req.body || {};
-  const ctx = planContext(b.len);
+  const ctx = planContext(b.plan);
   const amount = Number(b.amount) || null;
   const form = {
     name: str(b.name, 80),
@@ -133,7 +138,7 @@ router.get('/', (req, res) => {
 });
 
 router.post('/join', auth.requireCustomer, (req, res) => {
-  const ctx = planContext((req.body || {}).len);
+  const ctx = planContext((req.body || {}).plan);
   const amount = Number((req.body || {}).amount);
   if (!ctx.season || !ctx.open || !ctx.amounts.includes(amount)) {
     res.flash('error', 'This plan is not open for joining.');

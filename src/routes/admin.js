@@ -674,7 +674,6 @@ router.post('/seasons/:id', (req, res) => {
       else run('INSERT INTO season_plans (season_id, start_month, join_until, amounts, created_at) VALUES (?, ?, ?, ?, ?)', sid, p.start_month, p.join_until, amounts, c.nowStamp());
     }
     data.syncSeasonFromPlans(sid);
-    if (v.joining_open) run('UPDATE seasons SET joining_open = 0 WHERE id != ?', sid);
     return sid;
   });
   res.flash('ok', `${v.name} saved.`);
@@ -864,6 +863,114 @@ function validateImport(rows, season) {
   return { rows: out };
 }
 
+// ---------- Import old collections (payments) ----------
+
+const PAYMENT_HEADERS = {
+  reg_no: ['reg_no', 'registration_no', 'registration_number', 'reg', 'regno', 'chit_no'],
+  phone: ['phone', 'mobile', 'contact', 'phone_no', 'mobile_no'],
+  scheme: ['scheme', 'monthly_amount', 'plan'],
+  paid_on: ['paid_on', 'date', 'payment_date', 'paid_date', 'collected_on'],
+  amount: ['amount', 'paid', 'amount_paid', 'paid_amount'],
+  months: ['months', 'months_paid', 'no_of_months'],
+  method: ['method', 'mode', 'payment_mode', 'payment_method'],
+  utr: ['utr', 'utr_no', 'transaction_id', 'txn_id', 'reference'],
+  note: ['note', 'notes', 'remarks', 'remark'],
+};
+const METHOD_WORDS = { upi: ['upi', 'gpay', 'google_pay', 'phonepe', 'phone_pe', 'paytm', 'bhim', 'online', 'neft', 'imps', 'bank'], cash: ['cash'] };
+
+// Each row becomes one approved payment on an existing registration, found by its registration number,
+// or by the mobile number (plus the monthly amount when the customer has more than one).
+function validatePaymentImport(rows) {
+  const norm = rows[0].map((h) => h.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''));
+  const idx = {};
+  for (const [key, names] of Object.entries(PAYMENT_HEADERS)) {
+    const i = norm.findIndex((h) => names.includes(h));
+    if (i >= 0) idx[key] = i;
+  }
+  if (idx.reg_no === undefined && idx.phone === undefined) return { fatal: 'Add a reg_no or phone column, so each payment can be matched to a registration.' };
+  const missing = ['paid_on', 'amount'].filter((k) => idx[k] === undefined);
+  if (missing.length) return { fatal: `Missing column(s): ${missing.join(', ')}. The first row must be the column names.` };
+  const counts = data.paymentCounts();
+  const added = new Map(); // chit id -> months added by earlier rows of this file
+  const utrs = new Set(all("SELECT utr FROM payments WHERE utr IS NOT NULL AND status != 'rejected'").map((r) => r.utr));
+  const out = [];
+  for (const r of rows.slice(1)) {
+    if (!r.some((x) => String(x || '').trim())) continue;
+    const g = (k) => (idx[k] === undefined ? '' : String(r[idx[k]] ?? '').trim());
+    const errors = [];
+    const warnings = [];
+    const regNo = g('reg_no').toUpperCase().replace(/\s+/g, '');
+    const phone = data.normalizePhone(g('phone'));
+    const scheme = Number(g('scheme').replace(/[^\d.]/g, '')) || null;
+    let chit = null;
+    if (regNo) {
+      chit = data.chitByReg(regNo);
+      if (!chit) errors.push(`No registration ${regNo}`);
+    } else if (phone) {
+      const list = all(
+        `SELECT ch.* FROM chits ch JOIN customers cu ON cu.id = ch.customer_id
+         WHERE cu.phone = ? AND ch.deleted_at IS NULL AND ch.status != 'cancelled'${scheme ? ' AND ch.monthly_amount = ?' : ''} ORDER BY ch.id`,
+        phone, ...(scheme ? [scheme] : [])
+      );
+      if (list.length === 1) chit = list[0];
+      else if (!list.length) errors.push(`No registration for ${phone}${scheme ? ` at ${inr(scheme)} a month` : ''}`);
+      else errors.push(`${phone} has ${list.length} registrations: add reg_no or scheme`);
+    } else errors.push('No reg_no or phone');
+    const paidOn = c.parseDateInput(g('paid_on'));
+    if (!paidOn) errors.push('Date unclear (use 2026-12-05 or 05-12-2026)');
+    else if (paidOn > c.today()) errors.push('Date is in the future');
+    const amount = Number(g('amount').replace(/[^\d.]/g, ''));
+    if (!(amount > 0)) errors.push('No amount');
+    let months = Number(g('months').replace(/\D/g, '')) || null;
+    if (chit && amount > 0 && !months) {
+      if (amount % chit.monthly_amount === 0) months = amount / chit.monthly_amount;
+      else errors.push(`${inr(amount)} is not whole months of ${inr(chit.monthly_amount)}: add a months column`);
+    }
+    if (chit && months && amount > 0 && amount !== months * chit.monthly_amount) warnings.push(`Expected ${inr(months * chit.monthly_amount)} for ${months} month${months === 1 ? '' : 's'}`);
+    if (chit && months) {
+      const done = (counts.get(chit.id) || { approved: 0, pending: 0 }).approved + (added.get(chit.id) || 0);
+      if (done + months > chit.months) errors.push(`Only ${Math.max(0, chit.months - done)} of ${chit.months} months left to pay`);
+      else if (paidOn && one("SELECT id FROM payments WHERE chit_id = ? AND amount = ? AND substr(reviewed_at, 1, 10) = ? AND status = 'approved'", chit.id, amount, paidOn)) {
+        errors.push('Already recorded (same registration, date and amount)');
+      }
+    }
+    const word = g('method').toLowerCase().replace(/[^a-z]+/g, '_').replace(/^_|_$/g, '');
+    const method = Object.keys(METHOD_WORDS).find((k) => METHOD_WORDS[k].includes(word)) || (word ? 'other' : 'other');
+    const utr = g('utr').replace(/[^A-Za-z0-9]/g, '').slice(0, 40) || null;
+    if (utr && utrs.has(utr)) warnings.push('UTR already used');
+    if (utr) utrs.add(utr);
+    if (!errors.length) added.set(chit.id, (added.get(chit.id) || 0) + months);
+    out.push({
+      chit_id: chit ? chit.id : null, reg_no: chit ? chit.reg_no : regNo, who: chit ? one('SELECT name FROM customers WHERE id = ?', chit.customer_id).name : phone,
+      monthly: chit ? chit.monthly_amount : null, paid_on: paidOn, amount, months, method, utr, note: g('note').slice(0, 200), errors, warnings,
+    });
+  }
+  return { rows: out };
+}
+
+router.get('/import/payments-sample.csv', (req, res) => {
+  const lines = [
+    ['CHIT2027D0051', '', '', '2026-12-05', '500', '', 'UPI', '412345678901', ''],
+    ['', '9876543210', '1000', '06-12-2026', '2000', '2', 'Cash', '', 'Paid at shop'],
+  ].map((r) => r.map(csvCell).join(','));
+  sendCsv(res, 'diwali-fund-collections-sample.csv', ['reg_no', 'phone', 'scheme', 'paid_on', 'amount', 'months', 'method', 'utr', 'note'], lines);
+});
+
+router.post('/import/payments', upload.single('csv'), auth.checkCsrf, (req, res) => {
+  const fail = (msg) => {
+    res.flash('error', msg);
+    res.redirect('/admin/import#collections');
+  };
+  if (!req.file) return fail('Choose a CSV file.');
+  const rows = parseCsv(req.file.buffer.toString('utf8'));
+  if (rows.length < 2) return fail('The file has no rows.');
+  const result = validatePaymentImport(rows);
+  if (result.fatal) return fail(result.fatal);
+  const token = crypto.randomBytes(12).toString('hex');
+  fs.writeFileSync(path.join(DATA_DIR, 'tmp', `import-${token}.json`), JSON.stringify({ kind: 'payments', rows: result.rows }));
+  res.page('admin/import', { title: 'Collections import preview', nav: 'settings', payPreview: result.rows, token, preview: null });
+});
+
 router.get('/import', (req, res) => {
   res.page('admin/import', { title: 'Import old customers', nav: 'settings', seasons: all('SELECT * FROM seasons ORDER BY year DESC'), preview: null });
 });
@@ -919,8 +1026,31 @@ router.post('/import/confirm', async (req, res) => {
     res.flash('error', 'This import expired. Please upload the file again.');
     return res.redirect('/admin/import');
   }
-  const { season_id, rows } = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
   fs.unlinkSync(file);
+  if (saved.kind === 'payments') {
+    // Checked again here: payments may have been added since the preview.
+    let imported = 0;
+    let skipped = 0;
+    tx(() => {
+      for (const r of saved.rows) {
+        const chit = !r.errors.length && data.chitById(r.chit_id);
+        const counts = chit && (data.paymentCounts([chit.id]).get(chit.id) || { approved: 0 });
+        if (!chit || counts.approved + r.months > chit.months) {
+          skipped++;
+          continue;
+        }
+        const at = `${r.paid_on} 12:00:00`;
+        run(`INSERT INTO payments (chit_id, months_count, amount, method, utr, note, status, reviewed_by, reviewed_at, created_by, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, 'approved', ?, ?, 'admin', ?)`,
+          chit.id, r.months, r.amount, r.method, r.utr, r.note || 'Imported collection', req.admin.id, at, at);
+        data.syncChitStatus(chit.id);
+        imported++;
+      }
+    });
+    return res.page('admin/import', { title: 'Import done', nav: 'settings', preview: null, payDone: { imported, skipped } });
+  }
+  const { season_id, rows } = saved;
   const season = data.seasonById(season_id);
   const now = c.nowStamp();
 
