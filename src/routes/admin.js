@@ -589,7 +589,7 @@ function seasonForm(req, res, season, v, e) {
 
 router.get('/seasons/new', (req, res) => {
   const y = Number(c.today().slice(0, 4)) + 1;
-  seasonForm(req, res, null, { name: `Diwali ${y}`, year: y, end_month: `${y}-09`, due_day: 5, grace_days: 0, join_until: `${y}-07-31`, joining_open: 1, amounts: '300, 500, 750, 1000, 1500, 2000, 2500', terms: '', missed_text: '' }, {});
+  seasonForm(req, res, null, { name: `Diwali ${y}`, year: y, end_month: `${y}-09`, due_day: 5, grace_days: 0, join_until: `${y}-07-31`, joining_open: 1, amounts: '300, 500, 750, 1000, 1500, 2000, 2500', short_below_months: '', short_min_amount: '', terms: '', missed_text: '' }, {});
 });
 
 router.get('/seasons/:id', (req, res) => {
@@ -605,7 +605,7 @@ router.post('/seasons/:id', (req, res) => {
   const b = req.body || {};
   const v = {
     name: str(b.name, 60), year: int(b.year), end_month: str(b.end_month, 7), due_day: int(b.due_day), grace_days: int(b.grace_days) || 0,
-    join_until: str(b.join_until, 10), joining_open: b.joining_open ? 1 : 0, amounts: str(b.amounts, 300), terms: str(b.terms, 5000), missed_text: str(b.missed_text, 2000),
+    join_until: str(b.join_until, 10), joining_open: b.joining_open ? 1 : 0, amounts: str(b.amounts, 300), short_below_months: int(b.short_below_months) || null, short_min_amount: int(b.short_min_amount) || null, terms: str(b.terms, 5000), missed_text: str(b.missed_text, 2000),
   };
   const amounts = [...new Set(v.amounts.split(/[\s,]+/).map(Number).filter((n) => Number.isInteger(n) && n > 0))].sort((a, b2) => a - b2);
   const e = {};
@@ -617,18 +617,21 @@ router.post('/seasons/:id', (req, res) => {
   if (!(v.due_day >= 1 && v.due_day <= 28)) e.due_day = 'Due day must be 1 to 28.';
   if (!(v.grace_days >= 0 && v.grace_days <= 30)) e.grace_days = 'Grace days must be 0 to 30.';
   if (!amounts.length) e.amounts = 'Enter at least one amount.';
+  if (Boolean(v.short_below_months) !== Boolean(v.short_min_amount)) e.short_plans = 'Fill in both boxes, or leave both empty.';
+  else if (v.short_below_months && !(v.short_below_months >= 2 && v.short_below_months <= 24)) e.short_plans = 'Months must be 2 to 24.';
+  else if (v.short_min_amount && amounts.length && !amounts.some((a) => a >= v.short_min_amount)) e.short_plans = 'No monthly amount is this high.';
   if (Object.keys(e).length) return seasonForm(req, res, season, v, e);
   const id = tx(() => {
     let sid;
     if (isNew) {
       sid = Number(run(
-        'INSERT INTO seasons (name, year, end_month, due_day, grace_days, join_until, joining_open, terms, missed_text, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        v.name, v.year, v.end_month, v.due_day, v.grace_days, v.join_until, v.joining_open, v.terms || null, v.missed_text || null, c.nowStamp()
+        'INSERT INTO seasons (name, year, end_month, due_day, grace_days, join_until, joining_open, short_below_months, short_min_amount, terms, missed_text, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        v.name, v.year, v.end_month, v.due_day, v.grace_days, v.join_until, v.joining_open, v.short_below_months, v.short_min_amount, v.terms || null, v.missed_text || null, c.nowStamp()
       ).lastInsertRowid);
     } else {
       sid = season.id;
-      run('UPDATE seasons SET name = ?, year = ?, end_month = ?, due_day = ?, grace_days = ?, join_until = ?, joining_open = ?, terms = ?, missed_text = ? WHERE id = ?',
-        v.name, v.year, v.end_month, v.due_day, v.grace_days, v.join_until, v.joining_open, v.terms || null, v.missed_text || null, sid);
+      run('UPDATE seasons SET name = ?, year = ?, end_month = ?, due_day = ?, grace_days = ?, join_until = ?, joining_open = ?, short_below_months = ?, short_min_amount = ?, terms = ?, missed_text = ? WHERE id = ?',
+        v.name, v.year, v.end_month, v.due_day, v.grace_days, v.join_until, v.joining_open, v.short_below_months, v.short_min_amount, v.terms || null, v.missed_text || null, sid);
     }
     run('DELETE FROM season_amounts WHERE season_id = ?', sid);
     for (const a of amounts) run('INSERT INTO season_amounts (season_id, amount) VALUES (?, ?)', sid, a);

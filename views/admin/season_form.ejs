@@ -11,6 +11,17 @@
     <div><label class="label" for="grace_days">Grace days before overdue</label><input class="input" id="grace_days" name="grace_days" value="<%= v.grace_days %>" inputmode="numeric"><%- err('grace_days') %></div>
     <div><label class="label" for="join_until">Last date to join</label><input class="input cursor-pointer" id="join_until" name="join_until" type="date" value="<%= v.join_until || '' %>" data-calendar><p class="hint">Joining closes by itself after this date.</p><%- err('join_until') %></div>
     <div class="md:col-span-2"><label class="label" for="amounts">Monthly amounts (₹, comma separated)</label><input class="input" id="amounts" name="amounts" value="<%= v.amounts %>" placeholder="300, 500, 1000" data-amounts="amount-preview"><div id="amount-preview" class="flex flex-wrap gap-1.5 mt-2" aria-live="polite"></div><%- err('amounts') %></div>
+    <div class="md:col-span-2">
+      <span class="label">Shorter plans <span class="text-ink-muted">(optional)</span></span>
+      <div class="flex flex-wrap items-center gap-2 text-[14px]">
+        <label for="short_below_months">Plans shorter than</label>
+        <input class="input w-20" id="short_below_months" name="short_below_months" value="<%= v.short_below_months || '' %>" inputmode="numeric" placeholder="10">
+        <label for="short_min_amount">months start from ₹</label>
+        <input class="input w-28" id="short_min_amount" name="short_min_amount" value="<%= v.short_min_amount || '' %>" inputmode="numeric" placeholder="500">
+      </div>
+      <p class="hint">For example, keep ₹400 for the 10-month plan only. Leave empty to offer every amount on every plan.</p>
+      <%- err('short_plans') %>
+    </div>
     <label class="md:col-span-2 flex items-center gap-3 rounded-input bg-cream p-3.5 cursor-pointer"><input type="checkbox" name="joining_open" value="1" class="switch" <%= v.joining_open ? 'checked' : '' %>><span><b class="font-semibold">Open for joining</b><span class="block text-[12.5px] text-ink-muted">Customers can join this season. Joining closes on every other season.</span></span></label>
   </div>
   <div class="card card-pad space-y-4">

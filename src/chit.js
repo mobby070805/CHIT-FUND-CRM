@@ -78,6 +78,13 @@ const monthsForJoin = (season, joinMonth) => monthCount(joinMonth, season.end_mo
 // Customers can join up to and including the season's last date to join.
 const canJoin = (season, onDate = today()) => (!season.join_until || onDate <= season.join_until) && monthsForJoin(season, onDate.slice(0, 7)) >= 1;
 
+// Amounts offered on a plan of this many months: shorter plans can start from a higher amount.
+const amountsForPlan = (season, months, amounts) =>
+  season.short_below_months && season.short_min_amount && months < season.short_below_months ? amounts.filter((a) => a >= season.short_min_amount) : amounts;
+
+// The "start next month" plan is offered only while that month is still inside the joining period.
+const offersNextMonth = (season, nextMonth) => !season.join_until || nextMonth <= season.join_until.slice(0, 7);
+
 function totals(amount, months, bonus = amount) {
   return { pay: amount * months, bonus, total: amount * months + bonus };
 }
@@ -151,6 +158,8 @@ function summarize(chit, counts, season, onDate = today()) {
 }
 
 module.exports = {
+  amountsForPlan,
+  offersNextMonth,
   MONTHS,
   istNow,
   today,

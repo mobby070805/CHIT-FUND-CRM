@@ -12,7 +12,8 @@ const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
 // ---------- Public: plans ----------
 
 // Two plan lengths are offered: start this month (e.g. 10 months, Dec → Sep), or start next
-// month with one month less (e.g. 9 months, Jan → Sep). Both end in the season's last month.
+// month with one month less (e.g. 9 months, Jan → Sep), the second only while next month is
+// still inside the joining period. Both end in the season's last month.
 // len picks one by its number of months; anything else gives the first.
 function planContext(len) {
   const season = data.openSeason();
@@ -21,10 +22,10 @@ function planContext(len) {
   const options = [{ startMonth: now, months: c.monthsForJoin(season, now), later: false }];
   const next = c.addMonths(now, 1);
   const nextMonths = c.monthsForJoin(season, next);
-  if (nextMonths >= Math.max(1, season.min_months || 1)) options.push({ startMonth: next, months: nextMonths, later: true });
+  if (nextMonths >= 1 && c.offersNextMonth(season, next)) options.push({ startMonth: next, months: nextMonths, later: true });
   const pick = options.find((o) => o.months === Number(len)) || options[0];
   const open = c.canJoin(season);
-  return { season, startMonth: pick.startMonth, months: pick.months, later: pick.later, options, open, amounts: data.seasonAmounts(season.id), endMonth: season.end_month };
+  return { season, startMonth: pick.startMonth, months: pick.months, later: pick.later, options, open, amounts: c.amountsForPlan(season, pick.months, data.seasonAmounts(season.id)), endMonth: season.end_month };
 }
 
 router.get('/plans', (req, res) => {
