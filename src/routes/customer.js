@@ -109,7 +109,12 @@ router.post('/login', async (req, res) => {
   if (auth.tooMany(`c:${req.ip}:${phone}`, 5, 15 * 60e3)) return fail('Too many attempts. Please wait 15 minutes and try again.');
   const cu = one('SELECT * FROM customers WHERE phone = ?', phone);
   if (cu && !cu.password_hash) return fail('Your account does not have a password yet. Tap "Forgot password" and we will send you one on WhatsApp.');
-  if (!cu || !(await auth.checkPassword(String(b.password || ''), cu.password_hash))) return fail('Mobile number or password is wrong.');
+  if (!cu) return fail('This mobile number is not registered here. Check the number, or chat with us on WhatsApp.');
+  // A password copied from WhatsApp often brings a space or the sentence's full stop along: try it without them too.
+  const typed = String(b.password || '');
+  const clean = typed.trim().replace(/\.$/, '');
+  const ok = (await auth.checkPassword(typed, cu.password_hash)) || (clean !== typed && (await auth.checkPassword(clean, cu.password_hash)));
+  if (!ok) return fail('The password is wrong. Check it, or tap "Forgot password" and we will send you a new one.');
   auth.startSession(res, 'customer', cu.id);
   res.redirect(next);
 });
