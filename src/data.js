@@ -2,9 +2,9 @@
 const { one, all, run, tx, settings } = require('./db');
 const c = require('./chit');
 
-const seasonById = (id) => one('SELECT * FROM seasons WHERE id = ?', id);
-const openSeasons = () => all('SELECT * FROM seasons WHERE joining_open = 1 ORDER BY year, id');
-const openSeason = () => one('SELECT * FROM seasons WHERE joining_open = 1 ORDER BY year DESC LIMIT 1');
+const seasonById = (id) => one('SELECT * FROM seasons WHERE id = ? AND deleted_at IS NULL', id);
+const openSeasons = () => all('SELECT * FROM seasons WHERE joining_open = 1 AND deleted_at IS NULL ORDER BY year, id');
+const openSeason = () => one('SELECT * FROM seasons WHERE joining_open = 1 AND deleted_at IS NULL ORDER BY year DESC LIMIT 1');
 // A season's plans, longest first, each with .amounts (array) and .months.
 function seasonPlans(season) {
   return all('SELECT * FROM season_plans WHERE season_id = ? ORDER BY start_month', season.id).map((p) => ({ ...p, amounts: c.parseAmounts(p.amounts), months: c.planMonths(p, season) }));

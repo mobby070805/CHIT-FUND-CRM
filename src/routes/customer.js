@@ -41,7 +41,7 @@ router.get('/plans/:amount', (req, res) => {
 router.get('/terms', (req, res) => {
   // Terms of every open season; with none open, the latest season's.
   let seasons = data.openSeasons();
-  if (!seasons.length) seasons = [one('SELECT * FROM seasons ORDER BY year DESC, id DESC LIMIT 1')].filter(Boolean);
+  if (!seasons.length) seasons = [one('SELECT * FROM seasons WHERE deleted_at IS NULL ORDER BY year DESC, id DESC LIMIT 1')].filter(Boolean);
   res.page('customer/terms', { title: 'Terms & conditions', back: req.customer ? '/profile' : '/plans', seasons });
 });
 

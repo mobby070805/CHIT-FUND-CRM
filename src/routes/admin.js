@@ -224,7 +224,7 @@ router.get('/registrations', (req, res) => {
 });
 
 function regFormDefaults() {
-  const season = data.openSeason() || one('SELECT * FROM seasons ORDER BY year DESC LIMIT 1');
+  const season = data.openSeason() || one('SELECT * FROM seasons WHERE deleted_at IS NULL ORDER BY year DESC LIMIT 1');
   const start = c.thisMonth();
   return {
     season_id: season ? season.id : '',
@@ -238,7 +238,7 @@ function regFormDefaults() {
 }
 
 function regFormContext(extra) {
-  const seasons = all('SELECT * FROM seasons ORDER BY year DESC');
+  const seasons = all('SELECT * FROM seasons WHERE deleted_at IS NULL ORDER BY year DESC');
   const amounts = {};
   for (const s of seasons) amounts[s.id] = data.seasonAmounts(s.id);
   return { seasons, amounts, ...extra };
@@ -579,7 +579,7 @@ router.get('/reminders', (req, res) => {
 
 router.get('/seasons', (req, res) => {
   const seasons = all(
-    `SELECT s.*, (SELECT COUNT(*) FROM chits ch WHERE ch.season_id = s.id AND ch.deleted_at IS NULL) AS chits FROM seasons s ORDER BY year DESC`
+    `SELECT s.*, (SELECT COUNT(*) FROM chits ch WHERE ch.season_id = s.id AND ch.deleted_at IS NULL) AS chits FROM seasons s WHERE s.deleted_at IS NULL ORDER BY year DESC`
   ).map((s) => {
     const plans = data.seasonPlans(s).map((p) => ({ ...p, open: Boolean(s.joining_open) && c.planOpen(p) }));
     return { ...s, plans, open: plans.some((p) => p.open) };
@@ -614,6 +614,22 @@ router.get('/seasons/:id', (req, res) => {
   const s = data.seasonById(Number(req.params.id));
   if (!s) return res.redirect('/admin/seasons');
   seasonForm(req, res, s, { ...s, plans: data.seasonPlans(s).map((p) => ({ ...p, amounts: p.amounts.join(', ') })) }, {});
+});
+
+// Only a season without registrations can be deleted, so no customer loses their plan.
+router.post('/seasons/:id/delete', (req, res) => {
+  const season = data.seasonById(Number(req.params.id));
+  if (!season) {
+    res.flash('error', 'This season was already deleted.');
+    return res.redirect('/admin/seasons');
+  }
+  const n = one('SELECT COUNT(*) AS n FROM chits WHERE season_id = ? AND deleted_at IS NULL', season.id).n;
+  if (n) res.flash('error', `${season.name} has ${n} registration${n === 1 ? '' : 's'}, so it cannot be deleted. To stop new customers joining, turn off "Open for joining".`);
+  else {
+    run('UPDATE seasons SET deleted_at = ?, joining_open = 0 WHERE id = ?', c.nowStamp(), season.id);
+    res.flash('ok', `${season.name} deleted.`);
+  }
+  res.redirect('/admin/seasons');
 });
 
 router.post('/seasons/:id', (req, res) => {
@@ -973,7 +989,7 @@ router.post('/import/payments', upload.single('csv'), auth.checkCsrf, (req, res)
 });
 
 router.get('/import', (req, res) => {
-  res.page('admin/import', { title: 'Import old customers', nav: 'settings', seasons: all('SELECT * FROM seasons ORDER BY year DESC'), preview: null });
+  res.page('admin/import', { title: 'Import old customers', nav: 'settings', seasons: all('SELECT * FROM seasons WHERE deleted_at IS NULL ORDER BY year DESC'), preview: null });
 });
 
 // A ready-to-fill example file for the import.
@@ -1003,7 +1019,7 @@ router.get('/import/logins/:token', (req, res) => {
 });
 
 router.post('/import', upload.single('csv'), auth.checkCsrf, (req, res) => {
-  const seasons = all('SELECT * FROM seasons ORDER BY year DESC');
+  const seasons = all('SELECT * FROM seasons WHERE deleted_at IS NULL ORDER BY year DESC');
   const season = data.seasonById(int((req.body || {}).season_id));
   const fail = (msg) => {
     res.flash('error', msg);
@@ -1053,6 +1069,10 @@ router.post('/import/confirm', async (req, res) => {
   }
   const { season_id, rows } = saved;
   const season = data.seasonById(season_id);
+  if (!season) {
+    res.flash('error', 'This season was deleted. Please upload the file again and choose another season.');
+    return res.redirect('/admin/import');
+  }
   const now = c.nowStamp();
 
   // Every customer who cannot log in yet gets a random temporary password (hashed before the write).
