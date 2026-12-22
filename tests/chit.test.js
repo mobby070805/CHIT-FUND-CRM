@@ -31,8 +31,8 @@ test('month labels and parsing', () => {
 
 test('registration numbers continue the season sequence', () => {
   const existing = ['CHIT2027D0056', 'CHIT2027D0057', 'CHIT2026J0095'];
-  assert.equal(c.nextRegNo(2027, '2026-12', existing), 'CHIT2027D0058');
-  assert.equal(c.nextRegNo(2027, '2027-01', existing), 'CHIT2027J0058');
+  assert.equal(c.nextRegNo(2027, '2026-12', existing, 56), 'CHIT2027D0058');
+  assert.equal(c.nextRegNo(2027, '2027-01', existing, 56), 'CHIT2027J0058');
   assert.equal(c.nextRegNo(2028, '2027-11', existing), 'CHIT2028N0001');
 });
 
@@ -40,6 +40,10 @@ test('registration numbers start from the shop first number', () => {
   assert.equal(c.nextRegNo(2027, '2026-10', [], 51), 'CHIT2027O0051');
   assert.equal(c.nextRegNo(2027, '2026-12', ['CHIT2027D0003'], 51), 'CHIT2027D0051');
   assert.equal(c.nextRegNo(2027, '2026-12', ['CHIT2027D0051', 'CHIT2027O0052'], 51), 'CHIT2027D0053');
+  // A lower start number is used even when higher numbers exist; taken numbers are skipped.
+  assert.equal(c.nextRegNo(2027, '2026-12', ['CHIT2027D0073', 'CHIT2027D0006'], 5), 'CHIT2027D0005');
+  assert.equal(c.nextRegNo(2027, '2026-12', ['CHIT2027D0005', 'CHIT2027J0006', 'CHIT2027D0073'], 5), 'CHIT2027D0007');
+  assert.equal(c.nextRegNo(2027, '2026-12', ['CHIT2027D0005-deleted-5'], 5), 'CHIT2027D0005');
 });
 
 const chit = { months: 10, monthly_amount: 1000, bonus_amount: 1000, start_month: '2026-12', joined_on: '2026-12-02' };

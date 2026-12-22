@@ -53,10 +53,12 @@ const chitByReg = (reg) => one('SELECT * FROM chits WHERE reg_no = ? AND deleted
 const customerChits = (customerId) =>
   withSummaries(all("SELECT * FROM chits WHERE customer_id = ? AND deleted_at IS NULL ORDER BY (status = 'active') DESC, id DESC", customerId));
 
+// Registration numbers in use for a season year (deleted registrations free theirs).
+const usedRegNos = (year) => all('SELECT reg_no FROM chits WHERE deleted_at IS NULL AND reg_no LIKE ?', `CHIT${year}%`).map((r) => r.reg_no);
+
 function createChit({ customerId, season, amount, startMonth, months, remarks, joinedOn }) {
   return tx(() => {
-    const regNos = all('SELECT reg_no FROM chits WHERE reg_no LIKE ?', `CHIT${season.year}%`).map((r) => r.reg_no);
-    const regNo = c.nextRegNo(season.year, startMonth, regNos, settings().reg_start);
+    const regNo = c.nextRegNo(season.year, startMonth, usedRegNos(season.year), settings().reg_start);
     const m = months || c.monthsForJoin(season, startMonth);
     const r = run(
       `INSERT INTO chits (reg_no, customer_id, season_id, monthly_amount, months, start_month, end_month, bonus_amount, status, remarks, joined_on, created_at)
@@ -137,6 +139,7 @@ module.exports = {
   chitById,
   chitByReg,
   customerChits,
+  usedRegNos,
   createChit,
   notify,
   emailShop,

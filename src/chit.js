@@ -104,18 +104,19 @@ function totals(amount, months, bonus = amount) {
 }
 
 // Registration number: CHIT{seasonYear}{first letter of join month}{4-digit sequence}.
-// The sequence runs per season year and continues from the highest number already used,
-// never going below startFrom (the shop's first number, e.g. 51 → 0051).
+// The sequence runs per season year: the first number from startFrom (the shop's first number,
+// e.g. 51 → 0051) that no registration has. The letter does not matter: D0051 and J0051 both use 51.
 function nextRegNo(seasonYear, joinMonth, existingRegNos, startFrom = 1) {
   const prefix = `CHIT${seasonYear}`;
-  let max = Math.max(0, (Number(startFrom) || 1) - 1);
+  const used = new Set();
   for (const r of existingRegNos) {
-    if (!r.startsWith(prefix)) continue;
-    const n = Number((r.match(/(\d+)$/) || [])[1]);
-    if (n > max && n < 1e6) max = n;
+    const m = r.startsWith(prefix) && r.slice(prefix.length).match(/^[A-Z]*(\d+)$/);
+    if (m) used.add(Number(m[1]));
   }
+  let n = Math.max(1, Math.floor(Number(startFrom)) || 1);
+  while (used.has(n)) n++;
   const letter = MONTHS[parseMonth(joinMonth).m - 1][0];
-  return `${prefix}${letter}${String(max + 1).padStart(4, '0')}`;
+  return `${prefix}${letter}${String(n).padStart(4, '0')}`;
 }
 
 /**

@@ -358,7 +358,8 @@ router.post('/registrations/:id/status', (req, res) => {
 
 router.post('/registrations/:id/delete', (req, res) => {
   const chit = data.chitById(Number(req.params.id));
-  if (chit) run('UPDATE chits SET deleted_at = ? WHERE id = ?', c.nowStamp(), chit.id);
+  // The number is freed for the next registration (reg_no must stay unique, so the old row is renamed).
+  if (chit) run("UPDATE chits SET deleted_at = ?, reg_no = reg_no || '-deleted-' || id WHERE id = ?", c.nowStamp(), chit.id);
   res.flash('ok', chit ? `${chit.reg_no} deleted.` : 'Already deleted.');
   res.redirect(auth.safeNext((req.body || {}).back, '/admin/registrations'));
 });
@@ -827,7 +828,7 @@ function validateImport(rows, season) {
   if (missing.length) return { fatal: `Missing column(s): ${missing.join(', ')}. The first row must be the column names.` };
   const out = [];
   // Registration numbers are always made automatically; the preview shows the numbers they will get.
-  const used = all('SELECT reg_no FROM chits WHERE reg_no LIKE ?', `CHIT${season.year}%`).map((x) => x.reg_no);
+  const used = data.usedRegNos(season.year);
   for (const r of rows.slice(1)) {
     const g = (k) => (idx[k] === undefined ? '' : String(r[idx[k]] ?? '').trim());
     const errors = [];
@@ -1080,7 +1081,7 @@ router.post('/import/confirm', async (req, res) => {
       } else if (!cu.password_hash && login) {
         run('UPDATE customers SET password_hash = ? WHERE id = ?', login.hash, cu.id);
       }
-      const regNo = c.nextRegNo(season.year, r.start_month, all('SELECT reg_no FROM chits WHERE reg_no LIKE ?', `CHIT${season.year}%`).map((x) => x.reg_no), settings().reg_start);
+      const regNo = c.nextRegNo(season.year, r.start_month, data.usedRegNos(season.year), settings().reg_start);
       const chitId = Number(run(
         `INSERT INTO chits (reg_no, customer_id, season_id, monthly_amount, months, start_month, end_month, bonus_amount, status, remarks, joined_on, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,

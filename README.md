@@ -50,7 +50,7 @@ npm run dev
 ## How it works
 
 - **Months** = join month to the season's last month (Dec '26 → Sep '27 = 10). **Bonus** = one month's amount. **Total** = amount × months + bonus.
-- **Registration number:** `CHIT{year}{join-month letter}{sequence}`, e.g. `CHIT2027D0058`, continuing from the highest number in that year. Logic in `src/chit.js` (`nextRegNo`).
+- **Registration number:** `CHIT{year}{join-month letter}{sequence}`, e.g. `CHIT2027D0058`, the first free number from *Settings → Registration numbers start from*. Logic in `src/chit.js` (`nextRegNo`).
 - **Payments:** customer uploads a screenshot → *Pending* → admin approves (month marked paid) or rejects with a reason. Admins can also record cash payments. A repeated UTR is flagged.
 - **Overdue:** a month is overdue after its due date plus the season's grace days. The first month is due on the joining day.
 - **Hourly job:** clears expired sessions, writes a daily database backup to `/data/backups` (keeps 7), and sends email reminders 3 days before, on, and 2 days after the due date (only if SMTP is set).

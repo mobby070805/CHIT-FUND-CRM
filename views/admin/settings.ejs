@@ -32,7 +32,7 @@
       <div>
         <label class="label" for="reg_start">Registration numbers start from</label>
         <input class="input" id="reg_start" name="reg_start" type="number" min="1" max="9999" value="<%= S.reg_start %>" inputmode="numeric">
-        <p class="hint">Made automatically: CHIT + season year + joining month letter + number, e.g. CHIT2027O<%= String(S.reg_start || 1).padStart(4, '0') %>. Numbers already used are never repeated.</p>
+        <p class="hint">Made automatically: CHIT + season year + joining month letter + number, e.g. CHIT2027O<%= String(S.reg_start || 1).padStart(4, '0') %>. The next registration gets the first free number from here. Existing registrations keep their number; a deleted one frees it.</p>
       </div>
       <div class="md:col-span-2 flex gap-4 items-start">
         <% if (S.logo_path) { %><img src="<%= media('logo') %>" alt="Current logo" class="w-20 h-20 object-contain rounded-input border border-line bg-white p-1"><% } %>
