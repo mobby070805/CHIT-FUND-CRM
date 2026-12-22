@@ -48,8 +48,11 @@
 <% } else if (typeof done !== 'undefined' && done) { %>
   <div class="alert-green mb-4 max-w-4xl items-center">
     <%- icon('check', 'w-[18px] h-[18px] shrink-0') %>
-    <span>Imported <b><%= done.imported %> registration<%= done.imported === 1 ? '' : 's' %></b><% if (done.skipped) { %>, skipped <%= done.skipped %> with errors<% } %>.</span>
+    <span><% if (done.made) { %>Made new passwords for <b><%= done.logins.length %> customer<%= done.logins.length === 1 ? '' : 's' %></b>. Their old passwords no longer work.<% } else { %>Imported <b><%= done.imported %> registration<%= done.imported === 1 ? '' : 's' %></b><% if (done.skipped) { %>, skipped <%= done.skipped %> with errors<% } %>.<% } %></span>
   </div>
+  <% if (done.kept) { %>
+    <p class="mb-4 max-w-4xl text-ink-soft"><b><%= done.kept %> customer<%= done.kept === 1 ? '' : 's' %></b> already had a password, so no new one was made. If you don't have it, <a class="font-semibold underline" href="/admin/import#logins">make new passwords</a>.</p>
+  <% } %>
   <% if (done.logins.length) { %>
     <div class="card max-w-4xl">
       <div class="px-5 py-4 border-b border-line flex flex-wrap items-center justify-between gap-3">
@@ -200,6 +203,35 @@ CHIT2027D0051,,,2026-12-05,500,,UPI,412345678901,
 ,9876543210,1000,06-12-2026,2000,2,Cash,,Paid at shop</pre>
     </div>
   </div>
+
+  <h2 class="font-display font-bold text-[22px] mt-10 mb-1 scroll-mt-20" id="logins">Customers who have never logged in</h2>
+  <p class="text-ink-muted mb-5 max-w-4xl">Lost a password, or a customer never got one? Tick the customers and make new passwords to download or send on WhatsApp. A password you already sent to a ticked customer stops working.</p>
+  <% if (!noLogin.length) { %><div class="card card-pad max-w-4xl text-ink-muted">Every customer has logged in.</div>
+  <% } else { %>
+    <form method="post" action="/admin/import/logins" class="card max-w-4xl" data-confirm="Make new passwords for the ticked customers? Their old passwords will stop working.">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="px-5 py-4 border-b border-line flex flex-wrap items-center justify-between gap-3">
+        <label class="flex items-center gap-2 font-semibold cursor-pointer"><input type="checkbox" data-check-all="ids"> Select all (<%= noLogin.length %>)</label>
+        <button class="btn-primary btn-sm">Make new passwords</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="tbl">
+          <thead><tr><th></th><th>Customer</th><th>Mobile (login)</th><th>Registration</th><th>Password</th></tr></thead>
+          <tbody>
+            <% noLogin.forEach(u => { %>
+              <tr>
+                <td><input type="checkbox" name="ids" value="<%= u.id %>" aria-label="<%= u.name %>"></td>
+                <td class="font-semibold"><%= u.name %></td>
+                <td><%= phoneFmt(u.phone) %></td>
+                <td class="text-ink-muted"><%= u.reg_nos.split(' ').join(', ') %></td>
+                <td class="text-ink-muted"><%= u.has_pw ? 'Made before' : 'None yet' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </form>
+  <% } %>
 <% } else { const ok = preview.filter(r => !r.errors.length).length; %>
   <p class="text-ink-muted mb-4"><%= preview.length %> rows read for <b><%= season.name %></b>: <span class="text-green font-semibold"><%= ok %> ready</span><% if (preview.length - ok) { %>, <span class="text-danger font-semibold"><%= preview.length - ok %> will be skipped</span><% } %>. Showing the first 50.</p>
   <div class="card mb-4">

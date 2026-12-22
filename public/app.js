@@ -190,6 +190,13 @@
     markReminded(a.getAttribute('data-reminded'));
   });
 
+  // "Select all" ticks every checkbox with that name in the same form.
+  document.querySelectorAll('[data-check-all]').forEach(function (all) {
+    var boxes = all.form.querySelectorAll('input[name="' + all.getAttribute('data-check-all') + '"]');
+    all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); });
+    boxes.forEach(function (b) { b.addEventListener('change', function () { all.checked = Array.from(boxes).every(function (x) { return x.checked; }); }); });
+  });
+
   // Admin: monthly amounts typed as a list show as the buttons customers will see.
   document.querySelectorAll('[data-amounts]').forEach(function (f) {
     var out = document.getElementById(f.getAttribute('data-amounts'));

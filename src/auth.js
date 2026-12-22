@@ -2,6 +2,7 @@
 const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const { one, run } = require('./db');
+const { nowStamp } = require('./chit');
 
 const IS_PROD = process.env.NODE_ENV === 'production';
 const COOKIE = { customer: 'c_sid', admin: 'a_sid' };
@@ -29,6 +30,7 @@ function parseCookies(req, res, next) {
 function startSession(res, kind, userId) {
   const token = crypto.randomBytes(32).toString('hex');
   run('INSERT INTO sessions (id, kind, user_id, expires_at) VALUES (?, ?, ?, ?)', sha(token), kind, userId, Date.now() + TTL[kind]);
+  if (kind === 'customer') run('UPDATE customers SET last_login_at = ? WHERE id = ?', nowStamp(), userId);
   res.cookie(COOKIE[kind], token, cookieOpts({ maxAge: TTL[kind] }));
 }
 

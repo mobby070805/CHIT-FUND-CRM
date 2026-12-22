@@ -989,7 +989,7 @@ router.post('/import/payments', upload.single('csv'), auth.checkCsrf, (req, res)
 });
 
 router.get('/import', (req, res) => {
-  res.page('admin/import', { title: 'Import old customers', nav: 'settings', seasons: all('SELECT * FROM seasons WHERE deleted_at IS NULL ORDER BY year DESC'), preview: null });
+  res.page('admin/import', { title: 'Import old customers', nav: 'settings', seasons: all('SELECT * FROM seasons WHERE deleted_at IS NULL ORDER BY year DESC'), preview: null, noLogin: neverLoggedIn() });
 });
 
 // A ready-to-fill example file for the import.
@@ -1001,6 +1001,36 @@ router.get('/import/sample.csv', (req, res) => {
     ['Senthil Kumar', '9123456780', '', '8 Bazaar Road', 'Virudhunagar', '626001', '300', '2026-12', '2027-09', '0', '2026-12-01', ''],
   ].map((r) => r.map(csvCell).join(','));
   sendCsv(res, 'diwali-fund-import-sample.csv', head, lines);
+});
+
+// Customers with a registration who have never logged in: the shop can make them a new password.
+const neverLoggedIn = () => all(
+  `SELECT cu.id, cu.name, cu.phone, cu.password_hash IS NOT NULL AS has_pw, group_concat(ch.reg_no, ' ') AS reg_nos
+   FROM customers cu JOIN chits ch ON ch.customer_id = cu.id AND ch.deleted_at IS NULL AND ch.status != 'cancelled'
+   WHERE cu.last_login_at IS NULL GROUP BY cu.id ORDER BY MIN(ch.reg_no)`
+);
+
+// Keeps the new logins for one download and adds each WhatsApp link.
+function shareLogins(list, appUrl) {
+  const token = crypto.randomBytes(12).toString('hex');
+  if (list.length) fs.writeFileSync(path.join(DATA_DIR, 'tmp', `logins-${token}.json`), JSON.stringify(list));
+  for (const l of list) l.wa = waLink(l.phone, fillTpl(settings().wa_password, { name: l.name, phone: l.phone, password: l.pw, link: `${appUrl}/login` }));
+  return { logins: list, token };
+}
+
+router.post('/import/logins', async (req, res) => {
+  const ids = new Set([].concat((req.body || {}).ids || []).map(Number));
+  const list = [];
+  for (const cu of neverLoggedIn().filter((x) => ids.has(x.id))) {
+    const pw = auth.tempPassword();
+    run('UPDATE customers SET password_hash = ? WHERE id = ?', await auth.hashPassword(pw), cu.id);
+    list.push({ name: cu.name, phone: cu.phone, pw, reg_nos: cu.reg_nos.split(' ') });
+  }
+  if (!list.length) {
+    res.flash('error', 'Tick at least one customer.');
+    return res.redirect('/admin/import#logins');
+  }
+  res.page('admin/import', { title: 'New customer logins', nav: 'settings', preview: null, done: { made: true, ...shareLogins(list, res.locals.appUrl) } });
 });
 
 // One-time download of the logins created by the last import.
@@ -1076,11 +1106,16 @@ router.post('/import/confirm', async (req, res) => {
   const now = c.nowStamp();
 
   // Every customer who cannot log in yet gets a random temporary password (hashed before the write).
+  // That includes customers left from a deleted import, who never logged in and have no registration now.
   const logins = new Map(); // phone -> { name, phone, pw, hash, reg_nos }
+  const kept = new Set(); // phones that keep the password they already have
   for (const r of rows) {
     if (r.errors.length || logins.has(r.phone)) continue;
-    const cu = one('SELECT password_hash FROM customers WHERE phone = ?', r.phone);
-    if (cu && cu.password_hash) continue;
+    const cu = one('SELECT password_hash, last_login_at, EXISTS (SELECT 1 FROM chits WHERE customer_id = customers.id AND deleted_at IS NULL) AS has_chit FROM customers WHERE phone = ?', r.phone);
+    if (cu && cu.password_hash && (cu.last_login_at || cu.has_chit)) {
+      kept.add(r.phone);
+      continue;
+    }
     const pw = auth.tempPassword();
     logins.set(r.phone, { name: r.name, phone: r.phone, pw, hash: await auth.hashPassword(pw), reg_nos: [] });
   }
@@ -1098,7 +1133,7 @@ router.post('/import/confirm', async (req, res) => {
       if (!cu) {
         cu = { id: Number(run('INSERT INTO customers (name, phone, email, address, city, pincode, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
           r.name, r.phone, r.email || null, r.address || null, r.city || null, r.pincode || null, login ? login.hash : null, now).lastInsertRowid) };
-      } else if (!cu.password_hash && login) {
+      } else if (login && !login.reg_nos.length) {
         run('UPDATE customers SET password_hash = ? WHERE id = ?', login.hash, cu.id);
       }
       const regNo = c.nextRegNo(season.year, r.start_month, data.usedRegNos(season.year), settings().reg_start);
@@ -1118,11 +1153,7 @@ router.post('/import/confirm', async (req, res) => {
   });
 
   const list = [...logins.values()].filter((l) => l.reg_nos.length).map(({ hash, ...l }) => l);
-  const loginToken = crypto.randomBytes(12).toString('hex');
-  if (list.length) fs.writeFileSync(path.join(DATA_DIR, 'tmp', `logins-${loginToken}.json`), JSON.stringify(list));
-  const link = `${res.locals.appUrl}/login`;
-  for (const l of list) l.wa = waLink(l.phone, fillTpl(settings().wa_password, { name: l.name, phone: l.phone, password: l.pw, link }));
-  res.page('admin/import', { title: 'Import done', nav: 'settings', preview: null, done: { imported, skipped, logins: list, token: loginToken } });
+  res.page('admin/import', { title: 'Import done', nav: 'settings', preview: null, done: { imported, skipped, kept: kept.size, ...shareLogins(list, res.locals.appUrl) } });
 });
 
 module.exports = router;
